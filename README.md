@@ -1,12 +1,26 @@
 # Toolkit
 
 The shared engineering toolkit of Augentic's Rust repositories: reusable
-GitHub workflows, composite actions, and mise tasks. Consumers pin one release
-tag (`@vX.Y.Z`) rather than `@main`; see [Versioning](#versioning).
+GitHub workflows, composite actions, mise tasks, and agent skills. Consumers
+pin one release tag (`@vX.Y.Z`) rather than `@main`; see
+[Versioning](#versioning).
 
 Formerly `augentic/.github`, which now holds the organisation profile and
 default community health files alone. Tags up to `v0.2.0` resolve from both
 repositories.
+
+## Agent skills
+
+The [`skills/`](skills/) folder holds skills for coding agents: writing and
+resolving GitHub issues, and releasing `emery` and `omnia`. Install them in
+any project with:
+
+```sh
+npx skills add augentic/toolkit
+```
+
+See [skills/README.md](skills/README.md) for what each one does and how to
+install them for a particular agent.
 
 ## Versioning
 
