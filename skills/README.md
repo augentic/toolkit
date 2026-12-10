@@ -1,14 +1,40 @@
-# Skills
+# Agent skills
 
-Agent skills for working on Augentic's repositories. A skill is a folder with a `SKILL.md` that teaches a coding agent how to do one job. Most agents pick them up automatically, including Delta, Claude Code, Codex and Cursor.
+Shared runbooks for working on Augentic's repositories.
 
 | Skill | What it does |
 |---|---|
+| `draft` | Drafts or revises a GitHub issue. |
+| `implement` | Takes an issue through an agreed plan and verified local changes. |
+| `merge` | Opens or updates the thread's pull request and follows its checks. A maintainer still merges the PR. |
 | `release` | Releases `emery` then `emery-adapters`, or `omnia` then `omnia-backends`. |
 
-## Installing
+## Use Merge Changes in Delta
 
-Install them with the [skills CLI](https://github.com/vercel-labs/skills), which needs Node.js 22.20 or later. Run this from the project you want to use them in:
+Toolkit's checked-in [merge wrapper](../.agents/skills/merge/SKILL.md) makes
+`merge` available in **Merge Changes** and as `/merge` without a separate
+install. It reads the [canonical runbook](merge/SKILL.md) from toolkit's `main`
+at invocation time. GitHub access and commit signing are still required.
+
+To adopt it in another Augentic repository, commit the same wrapper at
+`.agents/skills/merge/SKILL.md`. Keep that repository's submission rules in its
+own `AGENTS.md`. Update the runbook in toolkit, not in the wrapper.
+
+To verify discovery without publishing, open the **Merge** menu in a fresh
+Delta desktop thread whose checkout contains the wrapper and has no other
+merge skill. Expect **Merge Changes**, not **Create Merge Skill**.
+
+To test submission, use “submit only” with a small change you intend to
+publish. Expect a ready-for-review PR; a second edit and invocation in the
+same thread should update the same PR. Neither run should merge it. Test CI
+monitoring separately with a change that triggers checks: toolkit's
+`actionlint` workflow does not run on README-only or skill-only PRs.
+
+## Install skills separately
+
+For skills not already provided by your project, use the
+[skills CLI](https://github.com/vercel-labs/skills), which needs Node.js 22.20 or
+later. Run this from the project you want to use them in:
 
 ```sh
 npx skills add augentic/toolkit
@@ -26,8 +52,9 @@ Run `npx skills update` later to pick up changes.
 
 ## Using them
 
-Use `/release emery` or `/release omnia` to release the corresponding pair.
-The skill publishes packages, so it never starts by itself.
+Use `/draft` to draft or revise an issue and `/implement <issue>` to work on
+one. Use `/release emery` or `/release omnia` to release the corresponding
+pair. The release skill publishes packages, so it never starts by itself.
 
 ## Adding a skill
 
