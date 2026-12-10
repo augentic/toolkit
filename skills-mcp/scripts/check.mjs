@@ -1,8 +1,8 @@
 // Checks a running skills server the way an MCP host would: lists the skills,
 // then reads and verifies each file against its published digest. Connects
 // twice, once per protocol era, because hosts differ in which one they speak.
-// Every link in a SKILL.md must be absolute, and each pinned GitHub link must
-// resolve, all at the commit the server reports.
+// Every link in a SKILL.md must be absolute or an anchor. Raw GitHub links to
+// files in origin's repository must use main and resolve.
 //
 //   node scripts/check.mjs https://skills.augentic.workers.dev/mcp [revision]
 //
@@ -10,6 +10,7 @@
 
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { SkillsClient } from '@modelcontextprotocol/client/ext/skills';
+import { rawOrigin } from './source.mjs';
 
 const [url, revision] = process.argv.slice(2);
 if (!url) {
@@ -23,8 +24,7 @@ function check(ok, message) {
   if (!ok) failed = true;
 }
 
-const pinned = /^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/([0-9a-f]{40})\//;
-const commits = new Set();
+const base = rawOrigin();
 const fetched = new Map();
 
 async function checkLinks(uri, text) {
@@ -35,13 +35,15 @@ async function checkLinks(uri, text) {
   for (const target of targets) {
     if (target.startsWith('#')) continue;
     if (!/^[a-z][a-z0-9+.-]*:/i.test(target)) {
-      check(false, `${uri} links to ${target}, which is not pinned`);
+      check(false, `${uri} has a relative link to ${target}`);
       continue;
     }
-    const commit = pinned.exec(target)?.[1];
-    if (!commit) continue;
-    commits.add(commit);
+    if (!target.startsWith(base)) continue;
     const url = target.split('#')[0];
+    if (!url.startsWith(`${base}main/`)) {
+      check(false, `${uri} links outside main: ${url}`);
+      continue;
+    }
     if (!fetched.has(url)) fetched.set(url, fetch(url).then((r) => r.ok, () => false));
     check(await fetched.get(url), `${uri} links to ${url}`);
   }
@@ -73,10 +75,5 @@ for (const mode of ['auto', 'legacy']) {
     await client.close();
   }
 }
-
-check(
-  [...commits].every((c) => c === info.commit),
-  `pinned links use the served commit: ${[...commits].map((c) => c.slice(0, 12)).join(', ') || 'none'}`,
-);
 
 process.exit(failed ? 1 : 0);

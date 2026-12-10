@@ -1,7 +1,7 @@
 // Serves augentic's skills over MCP (SEP-2640) from a Cloudflare Worker.
 // The skills are bundled at build time by scripts/bundle.mjs, so each deploy
 // serves exactly one revision. Only SKILL.md files are served; their links point
-// to supporting files on GitHub at the bundled commit. The server is read-only
+// to supporting files on GitHub's main branch. The server is read-only
 // and needs no auth.
 
 import { McpServer, createMcpHandler } from '@modelcontextprotocol/server';
