@@ -1,7 +1,7 @@
 ---
 name: merge
 description: >-
-  Push the thread's pending work to its open pull request in an augentic Rust
+  Push the thread's pending work to its open pull request in an augentic
   repository, or open a ready-for-review PR on first submission. Write the PR
   summary, follow CI and automated reviews, and repair verified issues within
   a bounded budget.
@@ -12,7 +12,7 @@ metadata:
   delta-action: land
 ---
 
-# Submit or update a PR for an augentic Rust repository
+# Submit or update a PR for an augentic repository
 
 `/merge` submits this thread's pending work. It authorizes committing that work,
 pushing its topic branch to the verified `origin`, and opening a PR for review
@@ -20,9 +20,10 @@ on first submission. It also authorizes follow-up commits and pushes to that
 same PR for failing CI and verified automated review findings. Respect narrower
 requests: “submit only” skips monitoring; for “monitor only”, identify and
 verify the existing PR, then go straight to the read-only snapshots below.
-Leave unrelated checkout edits out; ask if you cannot distinguish them from
-the thread's work. Approval and merge remain maintainer actions. Never enable
-auto-merge.
+Follow the repository's submission rules, including any requirement for
+separate maintainer authorization. Leave unrelated checkout edits out; ask if
+you cannot distinguish them from the thread's work. Approval and merge remain
+maintainer actions. Never enable auto-merge.
 
 When taking work from implementation, read its latest handoff. Stop before
 committing or pushing for a failure caused by the change or within its
@@ -36,10 +37,9 @@ remaining or unexplained blocker. Required checks must pass on the PR head.
 
 ## Identify the repository and PR base
 
-1. Work in the named checkout. Confirm it contains a Rust crate or workspace
-   (`Cargo.toml` need not be at the root); stop if it does not. Read the applicable agent,
-   contribution, release and security instructions where present. Use this
-   repository's conventions for tests, generated files and release notes.
+1. Work in the named checkout. Read the applicable agent, contribution,
+   release and security instructions where present. Follow the repository's
+   conventions for tests, generated files and release notes.
 2. Inspect `git remote get-url --all origin` and `git remote get-url --push --all origin`.
    All fetch and push URLs must name the **same** `github.com/augentic/<name>`
    repository. HTTPS and SSH spellings may differ. Stop on a missing `origin`,
