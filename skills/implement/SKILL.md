@@ -80,10 +80,10 @@ If they can't decide now, stop and use the repository's `AGENTS.md` stop rule
 to determine where to record the blocker. Never put private advisory details
 in a public issue or PR.
 
-Review the final diff against the approved scope. Run `make ci` during
-implementation. Fix failures caused by this change or covered by its approved
-scope, then recheck the final tree. If a failure appears unrelated, compare
-the same check under the same conditions on the clean base. Record both
+Review the final diff against the approved scope. Run the implementation checks
+specified in `AGENTS.md`. Fix failures caused by this change or covered by its
+approved scope, then recheck the final tree. If a failure appears unrelated,
+compare the same check under the same conditions on the clean base. Record both
 revisions and results; do not extend the change to fix the base. If the cause
 is unclear, stop and ask. Hand off the checks actually run, evidence for this
 PR's acceptance items, any items agreed for later PRs, and any drift.

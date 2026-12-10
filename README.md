@@ -13,8 +13,9 @@ repositories.
 
 The [`skills/`](skills/) folder holds runbooks for drafting and implementing
 GitHub issues, submitting pull requests, and releasing `emery` and `omnia`.
-In Delta, **Merge Changes** uses this repository's checked-in skill without a
-separate install. See [Agent skills](skills/README.md) for setup in other
+The checked-in `/draft`, `/implement`, and `/merge` wrappers load those
+runbooks without a separate install. In Delta, `/merge` also powers
+**Merge Changes**. See [Agent skills](skills/README.md) for setup in other
 repositories and agents.
 
 ## Versioning
