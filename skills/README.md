@@ -4,10 +4,7 @@ Agent skills for working on Augentic's repositories. A skill is a folder with a 
 
 | Skill | What it does |
 |---|---|
-| `issues-create` | Writes GitHub issues that a maintainer can read in about a minute. |
-| `issues-resolve` | Hands ready issues to a cloud agent and tracks the pull requests that come back. |
-| `release-emery` | Releases `emery`, then `emery-adapters`. |
-| `release-omnia` | Releases `omnia`, then `omnia-backends`. |
+| `release` | Releases `emery` then `emery-adapters`, or `omnia` then `omnia-backends`. |
 
 ## Installing
 
@@ -22,18 +19,15 @@ It asks which skills you want and which agents to install them for. Pick **Unive
 To skip the questions, name the skills and agent yourself. Add `-g` to install them for every project instead of just this one:
 
 ```sh
-npx skills add augentic/toolkit --skill issues-create --skill issues-resolve -a universal -g
+npx skills add augentic/toolkit --skill release -a universal -g
 ```
 
 Run `npx skills update` later to pick up changes.
 
 ## Using them
 
-Your agent uses `issues-create` on its own whenever you ask it to write or edit an issue.
-
-The other three only run when you ask for them by name, such as `/release-omnia` or `/issues-resolve next`. They post comments, cut releases and publish packages, so they never start by themselves.
-
-`issues-resolve` needs Python 3 and the GitHub CLI, signed in. It works with any cloud agent that starts when an issue comment mentions it, and `agent.json` in its folder says which one. It is set up for Cursor today.
+Use `/release emery` or `/release omnia` to release the corresponding pair.
+The skill publishes packages, so it never starts by itself.
 
 ## Adding a skill
 
