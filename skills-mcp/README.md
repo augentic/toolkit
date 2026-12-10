@@ -70,8 +70,9 @@ needs a deploy.
 
 ## Deploy
 
-Deploy production from up-to-date `main`. This needs a Cloudflare account.
-`wrangler login` opens a browser to authorize it.
+Deploy production from a clean checkout of up-to-date `main`. `npm run deploy`
+fetches `origin/main` and refuses to deploy unless the checkout matches it. This
+needs a Cloudflare account; `wrangler login` opens a browser to authorize it.
 
 ```sh
 npm ci

@@ -24,16 +24,33 @@ function fail(message) {
   process.exit(1);
 }
 
-function git(...args) {
-  return execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim();
+function gitFrom(cwd, ...args) {
+  return execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 }
 
+const git = (...args) => gitFrom(dir, ...args);
 const commit = git('rev-parse', 'HEAD');
+const mainRef = 'refs/remotes/origin/main';
+
+if (process.argv.includes('--deploy')) {
+  const checkoutGit = (...args) => gitFrom(root, ...args);
+  if (checkoutGit('rev-parse', '--show-toplevel') !== git('rev-parse', '--show-toplevel')) {
+    fail('deploy must bundle skills from the Worker checkout');
+  }
+  checkoutGit('fetch', '--no-tags', 'origin', `+refs/heads/main:${mainRef}`);
+  if (commit !== checkoutGit('rev-parse', '--verify', `${mainRef}^{commit}`)) {
+    fail('deploy requires HEAD to match freshly fetched origin/main');
+  }
+  if (checkoutGit('status', '--porcelain', '--untracked-files=all')) {
+    fail('deploy requires a clean working tree and index');
+  }
+}
+
 const short = commit.slice(0, 12);
 const revision = process.env.SKILLS_REVISION ?? short;
 const base = `${rawOrigin()}main/${git('rev-parse', '--show-prefix')}`;
 // Validate against the branch the links will actually read, not this checkout.
-const filesOnMain = new Set(git('ls-tree', '-rz', '--name-only', 'refs/remotes/origin/main', '--', '.').split('\0'));
+const filesOnMain = new Set(git('ls-tree', '-rz', '--name-only', mainRef, '--', '.').split('\0'));
 
 const linked = new Set();
 // Rewrites a link target in the SKILL.md at `key` (relative to the skills

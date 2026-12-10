@@ -17,7 +17,7 @@
   "scripts": {
     "bundle": "node scripts/bundle.mjs",
     "dev": "npm run bundle && wrangler dev",
-    "deploy": "npm run bundle && wrangler deploy",
+    "deploy": "npm run bundle -- --deploy && wrangler deploy",
     "check": "node scripts/check.mjs",
     "typecheck": "npm run bundle && tsc --noEmit"
   }
