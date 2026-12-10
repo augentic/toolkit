@@ -2,24 +2,20 @@
 // the Worker, which has no file system.
 //
 // Only SKILL.md files are served. Each relative link in one, such as
-// `references/examples.md` or `../merge/SKILL.md`, is rewritten to that file on
-// GitHub at the commit being bundled. A thread keeps the SKILL.md it first
-// loaded, so files read from the live server could come from a later deploy;
-// a file at a commit can't change. The served skills and the files they link
-// to must therefore be committed, and the commit pushed to `origin`.
+// `references/examples.md` or `../merge/SKILL.md`, is rewritten to GitHub's
+// main branch. Supporting files can change without rebuilding the Worker.
 //
 //   SKILLS_DIR       folder of skills, relative to this package (default: ../skills)
 //   SKILLS           skill folders to serve (default: draft implement merge)
 //   SKILLS_REVISION  label for this build (default: the short commit)
 
 import { execFileSync } from 'node:child_process';
-import { statSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join, posix, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { rawOrigin, skillsDir as dir } from './source.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const dir = join(root, process.env.SKILLS_DIR ?? '../skills');
 const name = relative(root, dir);
 const served = (process.env.SKILLS ?? 'draft implement merge').split(/[\s,]+/).filter(Boolean);
 
@@ -35,37 +31,27 @@ function git(...args) {
 const commit = git('rev-parse', 'HEAD');
 const short = commit.slice(0, 12);
 const revision = process.env.SKILLS_REVISION ?? short;
+const base = `${rawOrigin()}main/${git('rev-parse', '--show-prefix')}`;
+// Validate against the branch the links will actually read, not this checkout.
+const filesOnMain = new Set(git('ls-tree', '-rz', '--name-only', 'refs/remotes/origin/main', '--', '.').split('\0'));
 
-const pushed = git('branch', '--remotes', '--contains', commit, '--format=%(refname:short)')
-  .split('\n')
-  .some((ref) => ref === 'origin' || ref.startsWith('origin/'));
-if (!pushed) fail(`commit ${short} is not on origin; push it first so the pinned links resolve`);
-
-const repo = /github\.com[:/]([^/]+)\/([^/]+?)(?:\.git)?\/?$/.exec(git('remote', 'get-url', 'origin'));
-if (!repo) fail('origin is not a GitHub repository');
-const base = `https://raw.githubusercontent.com/${repo[1]}/${repo[2]}/${commit}/${git('rev-parse', '--show-prefix')}`;
-
+const linked = new Set();
 // Rewrites a link target in the SKILL.md at `key` (relative to the skills
-// folder) to its file at the commit. Absolute URLs and anchors are kept.
-function pin(key, target) {
+// folder) to its file on main. Absolute URLs and anchors are kept.
+function rewriteLink(key, target) {
   if (/^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith('#') || target.startsWith('/')) return target;
   const [path, fragment] = target.split(/#(.*)/s);
   const resolved = posix.normalize(posix.join(posix.dirname(key), path));
   if (resolved.startsWith('../')) fail(`${key}: link ${target} leaves ${name}`);
-  try {
-    if (!statSync(join(dir, ...resolved.split('/'))).isFile()) throw new Error();
-  } catch {
-    fail(`${key}: link ${target} names no file`);
-  }
+  if (!filesOnMain.has(resolved)) fail(`${key}: link ${target} names no file on origin/main`);
   linked.add(resolved);
   return base + resolved + (fragment ? `#${fragment}` : '');
 }
 
-const linked = new Set();
-function pinLinks(key, text) {
+function rewriteLinks(key, text) {
   return text
-    .replace(/(\]\()<?([^\s)>]+)>?/g, (_, open, target) => open + pin(key, target))
-    .replace(/^( {0,3}\[[^\]]+\]:[ \t]*)<?([^\s>]+)>?/gm, (_, open, target) => open + pin(key, target));
+    .replace(/(\]\()<?([^\s)>]+)>?/g, (_, open, target) => open + rewriteLink(key, target))
+    .replace(/^( {0,3}\[[^\]]+\]:[ \t]*)<?([^\s>]+)>?/gm, (_, open, target) => open + rewriteLink(key, target));
 }
 
 const files = {};
@@ -78,18 +64,17 @@ for (const skill of served) {
   } catch {
     fail(`no ${key} in ${name}`);
   }
-  files[key] = pinLinks(key, text);
+  files[key] = rewriteLinks(key, text);
 }
-const skills = Object.keys(files).length;
-if (!skills) fail('SKILLS names no skills');
+const paths = Object.keys(files);
+if (!paths.length) fail('SKILLS names no skills');
 
-// What is served, and what it links to, must be exactly what the commit holds.
-const paths = [...served, ...linked];
+// The reported commit identifies the bundled skill text, not the linked files.
 const changes = git('status', '--porcelain', '--untracked-files=all', '--', ...paths);
-if (changes) fail(`these differ from commit ${short}; commit and push them first:\n${changes}`);
+if (changes) fail(`these skill files differ from commit ${short}:\n${changes}`);
 
 await writeFile(
   join(root, 'src/skills.generated.json'),
   JSON.stringify({ revision, commit, files }, null, 2) + '\n',
 );
-console.log(`bundled ${served.join(', ')} from ${name} as ${revision}; ${linked.size} linked files pinned to ${short}`);
+console.log(`bundled ${served.join(', ')} from ${name} as ${revision}; ${linked.size} linked files point to main`);

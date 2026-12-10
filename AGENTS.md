@@ -2,7 +2,17 @@
 
 ## Git
 
-Never `git commit`, `git push`, open or close a pull request, or delete a branch — in this repository or in any sibling checkout — unless the maintainer lifts this for the session, explicitly and for named work. Leave every change uncommitted in the working tree; the maintainer reviews and commits. No plan or to-do list carries a commit, push, or PR step, and an instruction to complete every step does not override this.
+A maintainer invoking `/merge` or selecting the `merge` skill via Delta's
+**Merge Changes** authorizes the skill to commit the thread's in-scope changes,
+push its topic branch, and open or update its pull request in this repository.
+No separate confirmation is needed for those steps. Follow any narrower request
+and the skill's limits. This does not authorize pushing to `main`, merging or
+closing a pull request, or deleting a branch.
+
+Otherwise, leave changes uncommitted. Do not commit, push, open or close a pull
+request, or delete a branch in this repository or a sibling checkout unless
+the maintainer explicitly authorizes the named work for the session. A plan
+or an instruction to complete one does not grant that authorization.
 
 ## Commands
 
