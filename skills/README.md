@@ -9,16 +9,23 @@ Shared runbooks for working on Augentic's repositories.
 | `merge` | Opens or updates the thread's pull request and follows its checks. A maintainer still merges the PR. |
 | `release` | Releases `emery` then `emery-adapters`, or `omnia` then `omnia-backends`. |
 
-## Use Merge Changes in Delta
+## Use the checked-in wrappers
 
-Toolkit's checked-in [merge wrapper](../.agents/skills/merge/SKILL.md) makes
-`merge` available in **Merge Changes** and as `/merge` without a separate
-install. It reads the [canonical runbook](merge/SKILL.md) from toolkit's `main`
-at invocation time. GitHub access and commit signing are still required.
+Toolkit and the Omnia and Emery repositories check in `/draft`, `/implement`,
+and `/merge` under `.agents/skills/`. Each wrapper reads its canonical runbook
+from toolkit's `main` at invocation time. No separate install is needed.
+Repository-specific rules still live in each repository's `AGENTS.md`.
 
-To adopt it in another Augentic repository, commit the same wrapper at
-`.agents/skills/merge/SKILL.md`. Keep that repository's submission rules in its
-own `AGENTS.md`. Update the runbook in toolkit, not in the wrapper.
+To adopt these skills in another repository, copy toolkit's
+[draft](../.agents/skills/draft/SKILL.md),
+[implement](../.agents/skills/implement/SKILL.md), and
+[merge](../.agents/skills/merge/SKILL.md) wrappers to the same paths.
+Update procedures in the canonical runbooks under `skills/`, not the wrappers.
+
+### Use Merge Changes in Delta
+
+The `/merge` wrapper also makes **Merge Changes** available in Delta.
+GitHub access and commit signing are still required.
 
 To verify discovery without publishing, open the **Merge** menu in a fresh
 Delta desktop thread whose checkout contains the wrapper and has no other
