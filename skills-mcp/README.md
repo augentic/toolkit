@@ -94,10 +94,9 @@ so a repository can't add it for you.
 
 ## Test in Delta
 
-`/implement` and `/merge` are real workflows: they edit code, commit, push and open
-pull requests. Test them in a scratch repository, or stop at the checks below. Use a
-project without its own `draft`, `implement` or `merge` skills, such as toolkit
-itself.
+Use a fresh thread after a deploy, and use a project without its own `draft`,
+`implement` or `merge` skills, such as toolkit itself. These five discovery
+checks do not need a push or a pull request.
 
 1. **Names.** Type `/`. Do `/draft`, `/implement` and `/merge` appear?
 2. **Manual-only.** Ask the agent which skills it can load. It should list `draft`,
@@ -109,3 +108,22 @@ itself.
    **Merge Skills**? Don't run it unless you mean to open a pull request.
 5. **Updates.** After a new commit and deploy, a new thread should use it. A thread
    that already loaded a skill keeps that version and its existing links.
+
+### Smoke-test PR submission
+
+Use a non-Rust scratch repository under `github.com/augentic/` with `origin`
+pointing to it. The skill rejects other owners. Check `gh` authentication and
+commit signing, follow the repository's submission rules, and make a small
+README edit in the test thread.
+
+1. Invoke `/merge` with “submit only” to test submission without monitoring.
+   Expect one ready-for-review PR from a topic branch, with the intended diff.
+   Verify the PR head matches the reported commit. The skill must not push to
+   the base branch, merge the PR, or enable auto-merge.
+2. Make a second edit in the same thread and run it again. Expect the same PR
+   number and branch, a new head commit, and no duplicate PR.
+
+To test **Merge Changes** specifically, tell the test thread to submit only,
+then select `merge` from that menu instead of using `/merge`. Test CI monitoring
+separately with a change that triggers the repository's checks: toolkit's
+`actionlint` workflow does not run on README-only or skill-only PRs.
