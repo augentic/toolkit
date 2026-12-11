@@ -80,20 +80,28 @@ If they can't decide now, stop and use the repository's `AGENTS.md` stop rule
 to determine where to record the blocker. Never put private advisory details
 in a public issue or PR.
 
-Review the final diff against the approved scope. Run the implementation checks
-specified in `AGENTS.md`. Fix failures caused by this change or covered by its
-approved scope, then recheck the final tree. If a failure appears unrelated,
-compare the same check under the same conditions on the clean base. Record both
-revisions and results; do not extend the change to fix the base. If the cause
-is unclear, stop and ask. Hand off the checks actually run, evidence for this
-PR's acceptance items, any items agreed for later PRs, and any drift.
+Review the final diff against the approved scope. Then **run the repository's
+full local suite on the final tree before reporting**: the command `AGENTS.md`
+names for verifying an implementation, which is `make ci` in repositories that
+use the toolkit's shared tasks. Focused checks while iterating don't replace
+it. Running it is this skill's job, not `/merge`'s: `/merge` publishes these
+results and leaves later verification to PR CI. If the suite can't run, say
+exactly why and which checks ran instead.
 
-Report **ready** when the in-scope items and checks pass. Report **blocked**
-with the reason and next action for an in-scope failure, unmet in-scope item
-or missing submission prerequisite. When local success is not a submission
-prerequisite, report a confirmed unrelated failure as **also fails on base**,
-or an unavailable suite as **not run locally**, with the evidence or reason.
-Neither is a pass; CI must check the published commit.
+Fix failures caused by this change or covered by its approved scope, then
+rerun the suite on the final tree. If a failure appears unrelated, compare the
+same check under the same conditions on the clean base. Record both revisions
+and results; do not extend the change to fix the base. If the cause is unclear,
+stop and ask. Hand off the checks actually run, evidence for this PR's
+acceptance items, any items agreed for later PRs, and any drift.
+
+Report **ready** only when the in-scope items pass and the full suite passed on
+the final tree. Report **blocked** with the reason and next action for an
+in-scope failure, unmet in-scope item or missing submission prerequisite. When
+local success is not a submission prerequisite, report a confirmed unrelated
+failure as **also fails on base**, or an unavailable suite as **not run
+locally**, with the evidence or reason. Neither is a pass; CI must check the
+published commit.
 
 Leave the issue open and the changes uncommitted. The maintainer can invoke
 `/merge` separately to publish and follow remote CI and reviews. Local checks

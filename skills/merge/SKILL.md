@@ -169,9 +169,11 @@ the issue body.
    ```
 
    Every new commit must be signed and signed off, and the diff must match
-   the submission scope. Unless the repository requires a local submission
-   check, do not rerun the implementation suite to publish. Use GitHub's checks
-   on the published head to determine whether the PR is green.
+   the submission scope. The full local suite (such as `make ci`) belongs to
+   `/implement`; report its handoff results rather than rerunning it. Unless the
+   repository requires a separate local submission check, run no local suite to
+   publish. Use GitHub's checks on the published head to determine whether the
+   PR is green.
 
    In the PR description, identify the revision tested for each check and
    acceptance item (group results from the same revision). If checks ran on
