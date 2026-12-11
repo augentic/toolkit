@@ -5,6 +5,7 @@ description: >-
   file a new GitHub issue or follow-up, or to update an existing issue after
   a review or plan changes it. Keep the problem, cause, fix and open decisions
   visible, with implementation details in a collapsed Agent instructions section.
+  File a new issue with its type, board position and blocking links.
 ---
 
 # Draft a GitHub issue
@@ -127,12 +128,79 @@ The first hides the symptom behind internal terms. The second states the fix as 
 
 A change across repos is one issue per repo, each linking the others. A downstream issue is blocked until the upstream release it needs is published.
 
+## Type, board and blockers
+
+A new issue gets an issue type, a place on its project board, and its blocking links. Work them out while drafting, and show them with the draft: the type, the board, the status, where it ranks and why, and what it waits for or blocks.
+
+1. **Find the board.** Set `$owner` to the OWNER in `$repo`. Use the open organization project that links the target repository:
+
+   ```sh
+   gh api graphql -F owner="$owner" -f query='
+     query($owner: String!) {
+       organization(login: $owner) {
+         projectsV2(first: 50) { nodes { number title closed repositories(first: 50) { nodes { nameWithOwner } } } }
+       }
+     }' --jq '.data.organization.projectsV2.nodes[] | select(.closed | not) | {number, title, repos: [.repositories.nodes[].nameWithOwner]}'
+   ```
+
+   If no board links the target, say so and file without one. If more than one does, ask. Read the board's README with `gh project view "$board" --owner "$owner" --format json --jq .readme`. It defines the board's issue types, statuses, fields and ranking rule. Where it differs from this skill, follow it.
+2. **Choose the type** from the organization's issue types, as the README describes them. A parent is usually a Goal.
+3. **Find the blockers.** An issue is blocked by each open issue that must finish first, in any repository. It blocks each open issue that can't start until it finishes. These match Lands in under Scope and Ordering. A wait on something that isn't an issue, such as a release or a decision, is named in the issue and gets no link. Work that only touches the same files is a conflict file under Scope, not a blocker.
+4. **Judge its priority** against the board's other open work, using the README's ranking rule. Read the Todo column in board order:
+
+   ```sh
+   gh api graphql --paginate -F owner="$owner" -F number="$board" -f query='
+     query($owner: String!, $number: Int!, $endCursor: String) {
+       organization(login: $owner) {
+         projectV2(number: $number) {
+           items(first: 100, after: $endCursor, orderBy: {field: POSITION, direction: ASC}) {
+             nodes {
+               id
+               status: fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
+               content { ... on Issue { number title url repository { nameWithOwner } issueType { name } } }
+             }
+             pageInfo { hasNextPage endCursor }
+           }
+         }
+       }
+     }' --jq '.data.organization.projectV2.items.nodes[] | select(.status.name == "Todo")'
+   ```
+
+   Put the issue in Todo only when it is ready to start, with nothing open blocking it and no decision pending, and it ranks high enough for a short Todo list. Place it right after the last item that should come before it, and name the items either side with a one-line reason. Otherwise put it in Backlog, where order implies no priority. For a Goal, recommend a Horizon, and set it only once the maintainer agrees.
+
 ## Before you post
 
 1. Check every claim against the target repository's current `main`, and record the commit under Scope. Check a claim about what a library does in the source of the version the lockfile pins.
 2. Count the visible words, headings included but sub-issue entries excluded: `awk '{sub(/[[:space:]]+$/, "")} /^<details>/{exit} /^## /{subs=($0=="## Sub-issues"); n+=NF; next} !subs{n+=NF} END{print n+0}' issue.md`. Over the budget, cut, or move the detail into the agent instructions.
 3. Run the cold-reader check, and revise until it passes.
-4. Create with `gh issue create --repo "$repo" --title "$title" --body-file "$file"`. For an edit, use `gh issue edit "$number" --repo "$repo" --body-file "$file"` and add `--title "$title"` only if the reviewed title changed. Read back the saved title and body from the same repository.
+4. Create with `url=$(gh issue create --repo "$repo" --title "$title" --body-file "$file" --type "$type")`. For an edit, use `gh issue edit "$number" --repo "$repo" --body-file "$file"` and add `--title "$title"` only if the reviewed title changed. Read back the saved title and body from the same repository.
+5. For a new issue, apply the board placement and links agreed with the draft. Look up the project ID with `gh project view "$board" --owner "$owner" --format json --jq .id`, the Status field and option IDs with `gh project field-list "$board" --owner "$owner" --format json`, and each issue's node ID with `gh issue view "$number" --repo "$repo" --json id --jq .id`. Then:
+
+   ```sh
+   item=$(gh project item-add "$board" --owner "$owner" --url "$url" --format json --jq .id)
+   gh project item-edit --id "$item" --project-id "$project_id" \
+     --field-id "$status_field" --single-select-option-id "$status_option"
+   ```
+
+   For Todo, move the item after the one that should precede it. Leave out `-f after=…` to put it first:
+
+   ```sh
+   gh api graphql -f project="$project_id" -f item="$item" -f after="$after_item" -f query='
+     mutation($project: ID!, $item: ID!, $after: ID) {
+       updateProjectV2ItemPosition(input: {projectId: $project, itemId: $item, afterId: $after}) { clientMutationId }
+     }'
+   ```
+
+   Add each blocking link, with `$issue_id` as the issue that waits and `$blocking_id` as the issue it waits for:
+
+   ```sh
+   gh api graphql -f issue="$issue_id" -f blocking="$blocking_id" -f query='
+     mutation($issue: ID!, $blocking: ID!) {
+       addBlockedBy(input: {issueId: $issue, blockingIssueId: $blocking}) { issue { number } }
+     }'
+   ```
+
+   Read back the type and status with `gh issue view "$url" --json issueType,projectItems`, and the links with the issue's `blockedBy` and `blocking` fields in GraphQL. Rerun the Todo query to confirm the position.
 
 Post only when the maintainer asked you to file or update the issue, directly or through a skill such as `/implement`. Otherwise show the draft and stop.
 
@@ -149,7 +217,7 @@ The draft passes when the summary matches what you meant and nothing left on the
 - Rewrite in place, so the body reads as one current statement. Never append an "Update" section.
 - An issue in the earlier shape, with a Summary heading and collapsed Implementation notes, is rewritten into this one whenever it is edited.
 - When a fact changed, say what changed and why in a comment of at most three sentences.
-- Leave the board status and sub-issue links alone.
+- Leave the issue type, board status and position, and sub-issue links alone. If the edit changes what the issue waits for or blocks, say so and ask before changing its blocking links.
 
 ## More
 
