@@ -279,7 +279,7 @@ result within that deadline; stop if another push is needed.
            reviewThreads(first: 50, after: $endCursor) {
              nodes {
                id isResolved isOutdated path line
-               comments(first: 50) { nodes { author { login } url commit { oid } body } }
+               comments(first: 50) { nodes { author { __typename login } url commit { oid } body } }
              }
              pageInfo { hasNextPage endCursor }
            }
@@ -323,17 +323,32 @@ result within that deadline; stop if another push is needed.
 4. **Close the bot threads you settle.** Unless monitoring only, reply to and
    resolve each inline automated-review thread once its verdict holds on the
    verified head: its fix is pushed and read back, or it is already fixed, a
-   duplicate or not applicable. The reply gives the verdict and its evidence:
-   the fixing commit, or the code or check that contradicts the claim. Check
-   the thread for an earlier reply of yours first so you don't post twice. Use
-   the thread `id` from the snapshot, then confirm `isResolved` in the next one:
+   duplicate or not applicable. Start the reply with the line
+   `<!-- merge-skill-reply -->`, then give the verdict and its evidence: the
+   fixing commit, or the code or check that contradicts the claim. Your replies
+   carry the maintainer's login, so the marker is how you recognise them. A
+   comment by a `User` author without it is a human's.
+
+   Using the thread `id` from the snapshot, post the reply first. Continue only
+   if it returns a comment URL:
 
    ```sh
-   gh api --hostname github.com graphql -f thread="$thread_id" -f body="$reply" -f query='
+   gh api --hostname github.com graphql \
+     -f thread="${thread_id:?}" -f body="${reply:?}" -f query='
      mutation($thread: ID!, $body: String!) {
        addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $thread, body: $body}) { comment { url } }
+     }' --jq '.data.addPullRequestReviewThreadReply.comment.url'
+   ```
+
+   Then resolve the thread, and confirm `isResolved` in the next snapshot.
+   If a marked reply is already there, skip straight to this step instead of
+   replying again:
+
+   ```sh
+   gh api --hostname github.com graphql -f thread="${thread_id:?}" -f query='
+     mutation($thread: ID!) {
        resolveReviewThread(input: {threadId: $thread}) { thread { isResolved } }
-     }'
+     }' --jq '.data.resolveReviewThread.thread.isResolved'
    ```
 
    Leave a thread open while its finding is genuine but unfixed, ambiguous or
