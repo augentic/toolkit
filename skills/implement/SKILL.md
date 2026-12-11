@@ -11,9 +11,10 @@ disable-model-invocation: true
 
 `/implement <issue>` starts a local planning session with the maintainer.
 If no GitHub issue reference is supplied, ask for one before starting.
-Review the issue, update it if needed, and present a plan. **Wait for approval
-of that plan before implementing it.** The endpoint is an uncommitted change
-ready for [`/merge`](../merge/SKILL.md), not a published or merged PR.
+Review the issue, question whether it is worth doing, update it if needed, and
+present a plan. **Wait for approval of that plan before implementing it.**
+The endpoint is an uncommitted change ready for [`/merge`](../merge/SKILL.md),
+not a published or merged PR.
 
 ## 1. Review the issue against `main`
 
@@ -31,6 +32,22 @@ behaviour through the public entry point, callers and tests. Check dependency
 claims against the version in the lockfile. Point to the code or check that
 supports or contradicts each material claim; distinguish what you observed
 from what you inferred.
+
+**Question whether the change is needed at all.** Treat the issue's case for
+the change as a claim to test, not a premise. A confidently written issue can
+still be wrong, and building an unneeded change wastes the implementation, the
+review and often a revert. Look for concrete evidence that the problem occurs:
+a reproduction, a failing check, a cited incident, or a code path that reaches
+it in practice. A plausible mechanism or a hypothetical caller is not that
+evidence. Weigh what the change gains against what it costs to build, review
+and maintain.
+
+If the need is unproven, the problem doesn't arise in practice, or the value
+looks low for the cost, lead your review with that finding and its evidence.
+Recommend closing, narrowing or deferring the issue, then **ask the maintainer
+whether to proceed** and wait for the answer before editing the issue or
+planning. If they choose to proceed, carry the concern into the plan and
+continue.
 
 Judge the **problem and the proposed fix separately**. Does the problem still
 exist? Does the proposed change fix its cause? Compare it with the strongest

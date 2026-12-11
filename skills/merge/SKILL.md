@@ -17,7 +17,8 @@ metadata:
 `/merge` submits this thread's pending work. It authorizes committing that work,
 pushing its topic branch to the verified `origin`, and opening a PR for review
 on first submission. It also authorizes follow-up commits and pushes to that
-same PR for failing CI and verified automated review findings. Respect narrower
+same PR for failing CI and verified automated review findings, and replying to
+and resolving the automated review threads it settles. Respect narrower
 requests: “submit only” skips monitoring; for “monitor only”, identify and
 verify the existing PR, then go straight to the read-only snapshots below.
 Follow the repository's submission rules, including any requirement for
@@ -277,7 +278,7 @@ result within that deadline; stop if another push is needed.
          pullRequest(number: $number) {
            reviewThreads(first: 50, after: $endCursor) {
              nodes {
-               isResolved isOutdated path line
+               id isResolved isOutdated path line
                comments(first: 50) { nodes { author { login } url commit { oid } body } }
              }
              pageInfo { hasNextPage endCursor }
@@ -316,10 +317,32 @@ result within that deadline; stop if another push is needed.
    batch: `$start` is the last verified PR head, `$candidate` its inspected
    descendant. If somebody else moved the head, stop and report it; do not
    overwrite their work. After a push, discard old check results and reread
-   reviews for the new head. Do not post replies, resolve threads or request
-   re-reviews unless the maintainer asked.
+   reviews for the new head. Do not request re-reviews unless the maintainer
+   asked.
 
-4. **Wait for evidence, not approval.** While checks or automated reviews are
+4. **Close the bot threads you settle.** Unless monitoring only, reply to and
+   resolve each inline automated-review thread once its verdict holds on the
+   verified head: its fix is pushed and read back, or it is already fixed, a
+   duplicate or not applicable. The reply gives the verdict and its evidence:
+   the fixing commit, or the code or check that contradicts the claim. Check
+   the thread for an earlier reply of yours first so you don't post twice. Use
+   the thread `id` from the snapshot, then confirm `isResolved` in the next one:
+
+   ```sh
+   gh api --hostname github.com graphql -f thread="$thread_id" -f body="$reply" -f query='
+     mutation($thread: ID!, $body: String!) {
+       addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $thread, body: $body}) { comment { url } }
+       resolveReviewThread(input: {threadId: $thread}) { thread { isResolved } }
+     }'
+   ```
+
+   Leave a thread open while its finding is genuine but unfixed, ambiguous or
+   waiting on a human decision, and whenever a human has commented in it.
+   Never resolve a human reviewer's thread. Review summaries and conversation
+   comments can't be resolved; give your verdict on their findings in the
+   final report instead of replying.
+
+5. **Wait for evidence, not approval.** While checks or automated reviews are
    pending, take another snapshot about once a minute. Check the actual states,
    not just the CLI exit code. The repository's `AGENTS.md` lists its required
    and informational checks. A required check that is missing, pending,
@@ -337,6 +360,6 @@ result within that deadline; stop if another push is needed.
 
 Finish with the PR URL, `head → base`, verified SHA, outcome (green, blocked,
 budget exhausted, or submit only), and repair pushes used. Link the failures and
-findings, with your verdict on each unresolved bot thread so the maintainer can
-resolve it. Note the fixes and checks run, and identify anything still pending
-and the next maintainer action. Leave the PR open in its original review state.
+findings, with your verdict on each bot finding left open and why, and list
+the threads you resolved. Note the fixes and checks run, and identify anything
+still pending and the next maintainer action. Leave the PR open in its original review state.
