@@ -5,7 +5,8 @@ description: >-
   file a new GitHub issue or follow-up, or to update an existing issue after
   a review or plan changes it. Keep the problem, cause, fix and open decisions
   visible, with implementation details in a collapsed Agent instructions section.
-  File a new issue with its type, board position and blocking links.
+  File a new issue with its type, labels, parent, board position and blocking
+  links.
 ---
 
 # Draft a GitHub issue
@@ -13,6 +14,16 @@ description: >-
 Choose the target repository before reading or writing an issue. Use the repository the maintainer named (including a qualified issue reference); otherwise use the checkout's GitHub `origin`. A named companion repository may differ from `origin`. If the named repository and issue reference disagree, or the target is unclear, stop and ask. Verify its host and owner/name with `gh repo view "$repo" --json url`, then pass that `HOST/OWNER/REPO` as `--repo "$repo"` to every issue operation.
 
 Read the target repo's AGENTS.md first. It holds what this skill leaves to each repo: the glossary, the security policy, the conflict files, and the labels that keep an issue for a local plan.
+
+## Check for an existing issue
+
+Before drafting a new issue, search the target repository for one that already covers the problem, open or closed:
+
+```sh
+gh issue list --repo "$repo" --state all --search "$terms" --json number,title,state,stateReason,url
+```
+
+Search on the symptom and again on the code name, since a title may hold either. If an open issue covers the problem, propose revising it instead of filing another. If a closed one does, say how it was closed and why a new issue is still needed. Show the matches with the draft, or say that nothing matched.
 
 ## Two parts
 
@@ -128,9 +139,9 @@ The first hides the symptom behind internal terms. The second states the fix as 
 
 A change across repos is one issue per repo, each linking the others. A downstream issue is blocked until the upstream release it needs is published.
 
-## Type, board and blockers
+## Type, labels, parent, board and blockers
 
-A new issue gets an issue type, a place on its project board, and its blocking links. Work them out while drafting, and show them with the draft: the type, the board, the status, where it ranks and why, and what it waits for or blocks.
+A new issue gets an issue type, the labels its repository calls for, its parent where it has one, a place on its project board, and its blocking links. Work them out while drafting, and show them with the draft: the type, the labels, the parent, the board, the status, where it ranks and why, and what it waits for or blocks.
 
 1. **Find the board.** Set `$owner` to the OWNER in `$repo`. Use the open organization project that links the target repository:
 
@@ -145,8 +156,10 @@ A new issue gets an issue type, a place on its project board, and its blocking l
 
    If no board links the target, say so and file without one. If more than one does, ask. Read the board's README with `gh project view "$board" --owner "$owner" --format json --jq .readme`. It defines the board's issue types, statuses, fields and ranking rule. Where it differs from this skill, follow it.
 2. **Choose the type** from the organization's issue types, as the README describes them. A parent is usually a Goal.
-3. **Find the blockers.** An issue is blocked by each open issue that must finish first, in any repository. It blocks each open issue that can't start until it finishes. These match Lands in under Scope and Ordering. A wait on something that isn't an issue, such as a release or a decision, is named in the issue and gets no link. Work that only touches the same files is a conflict file under Scope, not a blocker.
-4. **Judge its priority** against the board's other open work, using the README's ranking rule. Read the Todo column in board order:
+3. **Choose the labels** AGENTS.md calls for, such as those that keep a breaking, cross-repo or security change for a local plan. Use only labels the repository has, as `gh label list --repo "$repo" --limit 1000 --json name,description` lists them. Without `--limit`, it lists only the first 30. Never create one: if AGENTS.md names a label the repository lacks, say so with the draft. Where AGENTS.md calls for none, apply none.
+4. **Find the parent.** An issue that delivers part of an open parent's goal is its sub-issue. Name the parent, and where the new line goes in its Sub-issues list. A follow-up to finished work has no parent; it names that work under Source.
+5. **Find the blockers.** An issue is blocked by each open issue that must finish first, in any repository. It blocks each open issue that can't start until it finishes. These match Lands in under Scope and Ordering. A wait on something that isn't an issue, such as a release or a decision, is named in the issue and gets no link. Work that only touches the same files is a conflict file under Scope, not a blocker.
+6. **Judge its priority** against the board's other open work, using the README's ranking rule. Read the Todo column in board order:
 
    ```sh
    gh api graphql --paginate -F owner="$owner" -F number="$board" -f query='
@@ -171,10 +184,10 @@ A new issue gets an issue type, a place on its project board, and its blocking l
 ## Before you post
 
 1. Check every claim against the target repository's current `main`, and record the commit under Scope. Check a claim about what a library does in the source of the version the lockfile pins.
-2. Count the visible words, headings included but sub-issue entries excluded: `awk '{sub(/[[:space:]]+$/, "")} /^<details>/{exit} /^## /{subs=($0=="## Sub-issues"); n+=NF; next} !subs{n+=NF} END{print n+0}' issue.md`. Over the budget, cut, or move the detail into the agent instructions.
-3. Run the cold-reader check, and revise until it passes.
-4. Create with `url=$(gh issue create --repo "$repo" --title "$title" --body-file "$file" --type "$type")`. For an edit, use `gh issue edit "$number" --repo "$repo" --body-file "$file"` and add `--title "$title"` only if the reviewed title changed. Read back the saved title and body from the same repository.
-5. For a new issue, apply the board placement and links agreed with the draft. Look up the project ID with `gh project view "$board" --owner "$owner" --format json --jq .id`, the Status field and option IDs with `gh project field-list "$board" --owner "$owner" --format json`, and each issue's node ID with `gh issue view "$number" --repo "$repo" --json id --jq .id`. Then:
+2. Count the visible words: `awk '{sub(/[[:space:]]+$/, "")} /^<details>/{exit} /^## /{h=$0; subs=(h=="## Sub-issues"); n+=NF; next} !subs{n+=NF; c[h]+=NF} END{for (k in c) if (k != "") print c[k], k; print n+0, "visible total"}' issue.md`. It prints the words under each heading, then the total, which counts the headings but not the sub-issue entries. Over a section's cap or the budget, cut, or move the detail into the agent instructions.
+3. Run the cold-reader check when the title or the visible part is new or changed, and revise until it passes. An edit that changes neither skips it, since the reader sees nothing else.
+4. Create with `url=$(gh issue create --repo "$repo" --title "$title" --body-file "$file" --type "$type")`, adding `--label "$label"` for each agreed label. For an edit, use `gh issue edit "$number" --repo "$repo" --body-file "$file"` and add `--title "$title"` only if the reviewed title changed. Read back the saved title and body from the same repository.
+5. For a new issue, apply the board placement and links agreed with the draft. If a step here fails, continue from `$url`: never run `gh issue create` again, which files a duplicate. Look up the project ID with `gh project view "$board" --owner "$owner" --format json --jq .id`, the Status field and option IDs with `gh project field-list "$board" --owner "$owner" --format json`, and each issue's node ID with `gh issue view "$number" --repo "$repo" --json id --jq .id`. Set `$new_id` to the new issue's node ID. Then:
 
    ```sh
    item=$(gh project item-add "$board" --owner "$owner" --url "$url" --format json --jq .id)
@@ -191,33 +204,44 @@ A new issue gets an issue type, a place on its project board, and its blocking l
      }'
    ```
 
-   Add each blocking link, with `$issue_id` as the issue that waits and `$blocking_id` as the issue it waits for:
+   Add each blocking link, with `$waiting_id` as the issue that waits and `$blocking_id` as the issue it waits for. One of the two is always `$new_id`:
 
    ```sh
-   gh api graphql -f issue="$issue_id" -f blocking="$blocking_id" -f query='
+   gh api graphql -f issue="$waiting_id" -f blocking="$blocking_id" -f query='
      mutation($issue: ID!, $blocking: ID!) {
        addBlockedBy(input: {issueId: $issue, blockingIssueId: $blocking}) { issue { number } }
      }'
    ```
 
-   Read back the type and status with `gh issue view "$url" --json issueType,projectItems`, and the links with the issue's `blockedBy` and `blocking` fields in GraphQL. Rerun the Todo query to confirm the position.
+   Link the new issue under its parent, with `$parent_id` as the parent's node ID. The child is always the new issue:
+
+   ```sh
+   gh api graphql -f parent="$parent_id" -f child="$new_id" -f query='
+     mutation($parent: ID!, $child: ID!) {
+       addSubIssue(input: {issueId: $parent, subIssueId: $child}) { subIssue { number } }
+     }'
+   ```
+
+   Then add the issue's line to the parent's Sub-issues list where the draft placed it. That one-line edit to the parent needs no comment and no cold-reader check.
+
+   Read back the type, labels and status with `gh issue view "$url" --json issueType,labels,projectItems`, and the links with the issue's `parent`, `blockedBy` and `blocking` fields in GraphQL. Rerun the Todo query to confirm the position.
 
 Post only when the maintainer asked you to file or update the issue, directly or through a skill such as `/implement`. Otherwise show the draft and stop.
 
-The cold-reader check uses a fresh, read-only subagent. Asking to file or update an issue with this skill is the maintainer's request for that subagent. Where subagents are unavailable, say the check couldn't run and ask the maintainer whether to post without it. Give it the title and the visible part, everything above `<details>`, and the glossary if AGENTS.md names one, with this prompt:
+The cold-reader check uses a fresh, read-only subagent. Asking to file or update an issue with this skill, directly or through a skill such as `/implement`, is the maintainer's request for that subagent. Where subagents are unavailable, say the check couldn't run and ask the maintainer whether to post without it. Give it the title and the visible part, everything above `<details>`, and the glossary if AGENTS.md names one, with this prompt:
 
 > Read only the issue below and the glossary. Do not open other files or search code. In three sentences, say what the problem is, why it happens and what the fix is. Then list every word, name or issue reference you could not understand.
 
 For a parent, the second sentence asks instead what the goal is, what its sub-issues do, and what is still undecided.
 
-The draft passes when the summary matches what you meant and nothing left on the list is a gap in the draft. A gap is a term used without explanation, a contradiction, or a case left out. A link the reader could not open, or a request for detail the agent instructions hold, needs no change. Revise the draft, never the prompt, and use a new subagent for each re-check.
+The draft passes when the summary matches what you meant and nothing left on the list is a gap in the draft. A gap is a term used without explanation, a contradiction, or a case left out. A link the reader could not open, or a request for detail the agent instructions hold, needs no change. Revise the draft, never the prompt, and use a new subagent for each re-check. After three rounds that don't pass, stop and show the maintainer the draft with the gaps still on the list.
 
 ## Editing an issue
 
 - Rewrite in place, so the body reads as one current statement. Never append an "Update" section.
 - An issue in the earlier shape, with a Summary heading and collapsed Implementation notes, is rewritten into this one whenever it is edited.
 - When a fact changed, say what changed and why in a comment of at most three sentences.
-- Leave the issue type, board status and position, and sub-issue links alone. If the edit changes what the issue waits for or blocks, say so and ask before changing its blocking links.
+- Leave the issue type, labels, board status and position, and sub-issue links alone. If the edit changes what the issue waits for or blocks, say so and ask before changing its blocking links.
 
 ## More
 

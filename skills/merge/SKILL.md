@@ -5,7 +5,7 @@ description: >-
   repository, or open a ready-for-review PR on first submission. Write the PR
   summary, follow CI and automated reviews, and repair verified issues within
   a bounded budget.
-  Use only when the maintainer invokes /merge or Merge Change, not when reviewing
+  Use only when the maintainer invokes /merge or Merge Changes, not when reviewing
   code or editing this skill.
 disable-model-invocation: true
 metadata:
@@ -26,7 +26,11 @@ separate maintainer authorization. Leave unrelated checkout edits out; ask if
 you cannot distinguish them from the thread's work. Approval and merge remain
 maintainer actions. Never enable auto-merge.
 
-When taking work from implementation, read its latest handoff. Stop before
+When taking work from `/implement`, read its latest **Handoff to /merge**
+block in the implementation thread: this thread, or the parent of a Merge
+subthread. If the work came from `/implement` and no block can be found, ask
+rather than reconstructing one. Work that never went through `/implement` has
+no handoff: report only the checks this thread actually ran. Stop before
 committing or pushing for a failure caused by the change or within its
 approved scope, an unmet in-scope **Accepted when** item, or an unmet
 submission prerequisite. Never narrow scope to bypass a blocker.
@@ -79,7 +83,7 @@ Read the candidate from GitHub:
 
 ```sh
 gh pr view "$pr" --repo "$repo" \
-  --json number,url,state,isDraft,isCrossRepository,baseRefName,headRefName,headRefOid,body
+  --json number,url,title,state,isDraft,isCrossRepository,baseRefName,headRefName,headRefOid,mergeable,body
 ```
 
 For an update, verify the URL belongs to `$repo`, the PR is open, the head
@@ -112,6 +116,28 @@ issue too, add one comment with the verified PR and thread URLs after the
 handoff. Check existing comments first; do not duplicate the link or edit
 the issue body.
 
+## Write titles
+
+Every commit title this skill writes, repair and merge commits included, and
+every PR title it sets is plain: an imperative sentence in sentence case, at
+most 70 characters, with no trailing period, such as
+`Close settled bot threads in /merge`.
+**Never prefix a title with a Conventional Commits type or scope** (`fix:`,
+`chore:`, `feat(api):` and the like), even where the repository's history,
+contribution guide or tooling uses one. If a required check rejects a title
+for lacking a prefix, report it to the maintainer instead of adding one.
+A commit that already exists keeps its title: one the thread made earlier, or
+the source of a cherry-pick.
+
+The PR title names the whole change from the merge base, because a squash
+merge can put it on the base branch. Record each title this skill sets as
+`<!-- MERGE_TITLE: <title> -->` on the line after `<!-- MERGE_SUMMARY -->`.
+On an existing PR, the title is this skill's while it equals that record.
+Retitle it, and update the record, when it no longer covers the full diff or
+it carries a prefix. A title that differs from the record, or a PR with no
+record, is a human's: leave it, and give the title you would use in the
+final report.
+
 ## Prepare the topic branch
 
 1. Fetch `$base` into its tracking ref, even in a single-branch clone. Record
@@ -128,16 +154,28 @@ the issue body.
 2. Inspect the index, working tree and untracked files. **Capture uncommitted
    work at the current `HEAD` before changing bases.** If all edits belong to
    the submission, use `git switch -c <topic>` there or keep the existing topic
-   branch. If edits are mixed, start the topic in a separate clean worktree at
-   `HEAD` and copy only the thread's pending hunks and new files. Leave the original index
-   and working tree untouched.
-   Stage and inspect the intended change for secrets. Follow the repository's
-   commit-title convention and use a real-name DCO sign-off and signature
+   branch. If edits are mixed, work in a separate detached worktree at `HEAD`
+   (see step 3) and copy only the thread's pending hunks and new files. Leave
+   the original index and working tree untouched.
+   Stage and inspect the intended change for secrets. Commit with a title from
+   [Write titles](#write-titles) and a real-name DCO sign-off and signature
    (`GIT_EDITOR=true git commit -s -S -m "$title"`).
    For already committed work, use the existing commits instead.
+
+   When the handoff names a **Tested tree**, compare it with
+   `git rev-parse 'HEAD^{tree}'` now, before any rebase. Equal means the suite
+   ran on exactly these files. If they differ, the files changed after the
+   suite ran: list the paths with `git diff --stat "$tested_tree" HEAD` (the
+   hashes alone, if this clone lacks that tree), label the handoff's results
+   “not run on this tree” in the PR description, and ask if you cannot
+   attribute the difference to this thread's work.
 3. Never push to `$base`, the default branch, `release-*`, or another protected
    or long-lived branch. Set `$candidate_dir` to the absolute path of the
-   worktree where the final PR commit will be prepared:
+   worktree where the final PR commit will be prepared. Create a separate
+   worktree detached, with `git worktree add --detach "$candidate_dir" <commit>`,
+   in a directory that lasts until this run ends. It needs no local branch,
+   because the push names the commit, so a later run never finds the branch
+   already checked out. Reuse it for repair pushes:
    - **Existing PR:** run `git fetch origin "+refs/heads/$branch:refs/remotes/origin/$branch"`.
      Confirm the fetched tip matches the PR's recorded `headRefOid`. For this
      update, set `$start` to that SHA and start the clean worktree there.
@@ -149,8 +187,8 @@ the issue body.
      or push. This is also how to resume monitoring an existing PR.
    - **New PR, same line:** use a dedicated topic branch for the thread's unpublished
      commits. From the clean topic, rebase with `GIT_EDITOR=true git rebase -S "$start"`.
-   - **New backport or mixed history:** start a fresh `$branch` at the fetched base
-     (`git switch --no-track -c "$branch" "$start"` in a clean worktree).
+   - **New backport or mixed history:** start a detached worktree at the
+     fetched base (`git worktree add --detach "$candidate_dir" "$start"`).
      Replay only the named commits, oldest first, with
      `GIT_EDITOR=true git cherry-pick -x -s -S <commit>`. Never rebase or merge
      the development line onto a release line.
@@ -164,24 +202,34 @@ the issue body.
    : "${candidate_dir:?}" "${start:?}"
    candidate=$(git -C "$candidate_dir" rev-parse --verify 'HEAD^{commit}')
    git -C "$candidate_dir" merge-base --is-ancestor "$start" "$candidate"
-   git -C "$candidate_dir" log --show-signature "$start..$candidate"
+   git -C "$candidate_dir" log --first-parent --show-signature "$start..$candidate"
    git -C "$candidate_dir" diff "$start...$candidate"
    printf 'Inspected candidate: %s\n' "$candidate"
    ```
 
    Every new commit must be signed and signed off, and the diff must match
-   the submission scope. The full local suite (such as `make ci`) belongs to
+   the submission scope. A conflict repair merges in base commits that are
+   already on the base branch and are not this PR's: `--first-parent` leaves
+   them out of the log, and the diff above includes their changes. For a
+   merge repair, check scope with `git show --remerge-diff "$candidate"`,
+   which shows only how the conflicts were resolved, and with
+   `git diff "refs/remotes/origin/$base...$candidate"`, the whole PR against
+   its base. The full local suite (such as `make ci`) belongs to
    `/implement`; report its handoff results rather than rerunning it. Unless the
    repository requires a separate local submission check, run no local suite to
    publish. Use GitHub's checks on the published head to determine whether the
    PR is green.
 
    In the PR description, identify the revision tested for each check and
-   acceptance item (group results from the same revision). If checks ran on
-   uncommitted edits, say “working tree based on `<SHA>`”; that base commit is
-   not the tested tree. After a rebase, signing, or a repair, label earlier
-   results “not run on this PR head” unless rerun there. If the revision is
-   unknown, say so. Report skipped, failed and interrupted checks as such.
+   acceptance item (group results from the same revision). A handoff's
+   results hold for this PR head when `git rev-parse "$candidate^{tree}"`
+   equals its **Tested tree**: say “tree `<hash>`, identical to the PR head”.
+   Signing, and a rebase onto a base that has not moved, leave the tree
+   unchanged. When the trees differ, or after a repair, label earlier results
+   “not run on this PR head” unless rerun there. Without a tested tree, checks
+   that ran on uncommitted edits are “working tree based on `<SHA>`”; that
+   base commit is not the tested tree. If the revision is unknown, say so.
+   Report skipped, failed and interrupted checks as such.
 
 ## Write the PR summary
 
@@ -193,9 +241,10 @@ paragraph or a few bullets is enough. Do not copy or wait for Bugbot's summary;
 its review findings are still triaged below.
 
 Keep the summary between `<!-- MERGE_SUMMARY -->` and `<!-- /MERGE_SUMMARY -->`
-with a visible `## Summary` heading inside. On an existing PR, refresh that
-block only if the summary needs to change. On first use, replace a clearly
-delimited `<!-- CURSOR_SUMMARY -->` … `<!-- /CURSOR_SUMMARY -->` block in place,
+with the [title record](#write-titles) on the line after the opening marker
+and a visible `## Summary` heading inside. On an existing PR, refresh that
+block only if the summary or the title needs to change. On first use, replace
+a clearly delimited `<!-- CURSOR_SUMMARY -->` … `<!-- /CURSOR_SUMMARY -->` block in place,
 or add the new block if neither exists. Preserve contributor text, checks,
 issue references and thread links outside the block. If the boundaries are
 ambiguous, ask rather than guessing what to delete. If Cursor resumes writing
@@ -222,13 +271,16 @@ summaries, flag its **PR Summary** setting instead of repeatedly removing them.
    Include the summary and the checks actually run. For a backport identify the release
    line and source PR or commit. For issue-backed work, as after `/implement`,
    include the implementation thread link, evidence for the
-   **Accepted when** items this PR owns, and any drift. Use `Closes #<n>` for
+   **Accepted when** items this PR owns, and any drift. Title it as in
+   [Write titles](#write-titles). Use `Closes #<n>` for
    the completing PR. For an agreed partial submission use `Part of #<n>` and
    list the items left open for later PRs; do not claim them as satisfied.
+   Write the description to a file: the shell can mangle the backticks and
+   `$` of a body passed inline.
 
    ```sh
    gh pr create --repo "$repo" --base "$base" --head "$branch" \
-     --title "$title" --body "$body"
+     --title "$title" --body-file "$body_file"
    ```
 
 3. Read back the original PR number (or the URL just created) with `gh pr view`
@@ -237,15 +289,17 @@ summaries, flag its **PR Summary** setting instead of repeatedly removing them.
    an update must retain its prior `isDraft` value. Stop on a discrepancy rather
    than undoing a maintainer's change.
 
-   Check the summary and revision labels on the evidence against this head,
-   including after repair pushes or when no new commit was needed. For an
+   Check the title, the summary and the revision labels on the evidence
+   against this head, including after repair pushes or when no new commit was needed. For an
    issue-backed PR, verify the implementation link unless its omission was
    agreed; add a missing link but ask before replacing a different one.
    Apply updates to the freshly read description
    in a single `gh pr edit` with the verified number, `--repo "$repo"` and
-   `--body-file`. Skip the edit if nothing changed; otherwise read back the body
-   and head to verify it. “Monitor only” never edits the PR. Unless asked to
-   submit only, continue below on this verified head.
+   `--body-file`, adding `--title` only to retitle under
+   [Write titles](#write-titles). Skip the edit if nothing changed; otherwise
+   read back the title, body and head to verify it. “Monitor only” never
+   edits the PR. Unless asked to submit only, continue below on this verified
+   head.
 
 ## Follow the PR to green
 
@@ -256,8 +310,22 @@ resets the budget. Bound waits and local checks by the remaining time; stop
 when the deadline expires. After the last allowed push, still verify its
 result within that deadline; stop if another push is needed.
 
+Record the deadline as a clock time at the handoff, with `<minutes>` as the
+agreed budget:
+
+```sh
+printf 'Deadline: %s\n' "$(( $(date +%s) + <minutes> * 60 ))"
+```
+
+A fresh shell loses its variables, so write the printed number into later
+commands as a literal. Before each wait and each repair, print what is left
+with `echo "$(( <deadline> - $(date +%s) ))s left"`, `<deadline>` replaced
+by that number, rather than estimating it.
+
 1. **Read the PR, not just the checks.** Recheck the identity, open state,
-   draft status and head as at handoff. Use the verified PR **number** and
+   draft status, head and `mergeable` as at handoff. `CONFLICTING` means the
+   PR no longer merges into its base. `UNKNOWN` means GitHub is still working
+   it out, so read it again. Use the verified PR **number** and
    repository for every read. These are independent, read-only snapshots:
 
    ```sh
@@ -320,6 +388,16 @@ result within that deadline; stop if another push is needed.
    reviews for the new head. Do not request re-reviews unless the maintainer
    asked.
 
+   Repair a `CONFLICTING` PR by merging the freshly fetched base into the
+   verified PR tip, never by rebasing the published branch:
+
+   ```sh
+   GIT_EDITOR=true git -C "${candidate_dir:?}" merge --signoff -S \
+     -m "Merge ${base:?} to resolve conflicts" "refs/remotes/origin/$base"
+   ```
+
+   Stop if the intended resolution of a conflict is unclear.
+
 4. **Close the bot threads you settle.** Unless monitoring only, reply to and
    resolve each inline automated-review thread once its verdict holds on the
    verified head: its fix is pushed and read back, or it is already fixed, a
@@ -357,8 +435,19 @@ result within that deadline; stop if another push is needed.
    comments can't be resolved; give your verdict on their findings in the
    final report instead of replying.
 
-5. **Wait for evidence, not approval.** While checks or automated reviews are
-   pending, take another snapshot about once a minute. Check the actual states,
+5. **Wait for evidence, not approval.** While checks are pending, block on
+   them instead of rereading the feeds every minute:
+
+   ```sh
+   gh pr checks "$number" --repo "$repo" --watch --interval 30
+   ```
+
+   Give the command a timeout no longer than the time left. It returns when
+   every check has finished. Don't add `--fail-fast`: a failed informational
+   check would make every rerun return at once while required checks are
+   still running. Just after a push it can exit
+   at once with no checks reported: wait a minute and run it again. Then take
+   the full snapshot from step 1. Check the actual states,
    not just the CLI exit code. The repository's `AGENTS.md` lists its required
    and informational checks. A required check that is missing, pending,
    skipped, neutral, cancelled or failed is not a pass. A pending informational
@@ -369,12 +458,17 @@ result within that deadline; stop if another push is needed.
 
    Report **green** only after two complete snapshots at least a minute apart
    on the same verified head show every required check passed, no informational
-   reviewer still pending, and no open actionable bot finding. Recheck the head
-   after the final reads. This is a point-in-time result, not human approval or a guarantee that
-   another comment won't arrive.
+   reviewer still pending, `mergeable` as `MERGEABLE`, and no open actionable
+   bot finding. Recheck the head after the final reads. This is a
+   point-in-time result, not human approval or a guarantee that another
+   comment won't arrive.
 
-Finish with the PR URL, `head → base`, verified SHA, outcome (green, blocked,
-budget exhausted, or submit only), and repair pushes used. Link the failures and
-findings, with your verdict on each bot finding left open and why, and list
+When the run ends, however it ends, remove each worktree it created with
+`git worktree remove "$candidate_dir"`. Keep one that holds a commit you did
+not push, and give its path. Never remove a worktree this run did not create.
+
+Finish with the PR URL, title, `head → base`, verified SHA, outcome (green,
+blocked, budget exhausted, or submit only), and repair pushes used. Link the
+failures and findings, with your verdict on each bot finding left open and why, and list
 the threads you resolved. Note the fixes and checks run, and identify anything
 still pending and the next maintainer action. Leave the PR open in its original review state.
