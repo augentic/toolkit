@@ -156,7 +156,7 @@ A new issue gets an issue type, the labels its repository calls for, its parent 
 
    If no board links the target, say so and file without one. If more than one does, ask. Read the board's README with `gh project view "$board" --owner "$owner" --format json --jq .readme`. It defines the board's issue types, statuses, fields and ranking rule. Where it differs from this skill, follow it.
 2. **Choose the type** from the organization's issue types, as the README describes them. A parent is usually a Goal.
-3. **Choose the labels** AGENTS.md calls for, such as those that keep a breaking, cross-repo or security change for a local plan. Use only labels the repository has, as `gh label list --repo "$repo" --json name,description` lists them. Never create one: if AGENTS.md names a label the repository lacks, say so with the draft. Where AGENTS.md calls for none, apply none.
+3. **Choose the labels** AGENTS.md calls for, such as those that keep a breaking, cross-repo or security change for a local plan. Use only labels the repository has, as `gh label list --repo "$repo" --limit 1000 --json name,description` lists them. Without `--limit`, it lists only the first 30. Never create one: if AGENTS.md names a label the repository lacks, say so with the draft. Where AGENTS.md calls for none, apply none.
 4. **Find the parent.** An issue that delivers part of an open parent's goal is its sub-issue. Name the parent, and where the new line goes in its Sub-issues list. A follow-up to finished work has no parent; it names that work under Source.
 5. **Find the blockers.** An issue is blocked by each open issue that must finish first, in any repository. It blocks each open issue that can't start until it finishes. These match Lands in under Scope and Ordering. A wait on something that isn't an issue, such as a release or a decision, is named in the issue and gets no link. Work that only touches the same files is a conflict file under Scope, not a blocker.
 6. **Judge its priority** against the board's other open work, using the README's ranking rule. Read the Todo column in board order:
@@ -187,7 +187,7 @@ A new issue gets an issue type, the labels its repository calls for, its parent 
 2. Count the visible words: `awk '{sub(/[[:space:]]+$/, "")} /^<details>/{exit} /^## /{h=$0; subs=(h=="## Sub-issues"); n+=NF; next} !subs{n+=NF; c[h]+=NF} END{for (k in c) if (k != "") print c[k], k; print n+0, "visible total"}' issue.md`. It prints the words under each heading, then the total, which counts the headings but not the sub-issue entries. Over a section's cap or the budget, cut, or move the detail into the agent instructions.
 3. Run the cold-reader check when the title or the visible part is new or changed, and revise until it passes. An edit that changes neither skips it, since the reader sees nothing else.
 4. Create with `url=$(gh issue create --repo "$repo" --title "$title" --body-file "$file" --type "$type")`, adding `--label "$label"` for each agreed label. For an edit, use `gh issue edit "$number" --repo "$repo" --body-file "$file"` and add `--title "$title"` only if the reviewed title changed. Read back the saved title and body from the same repository.
-5. For a new issue, apply the board placement and links agreed with the draft. If a step here fails, continue from `$url`: never run `gh issue create` again, which files a duplicate. Look up the project ID with `gh project view "$board" --owner "$owner" --format json --jq .id`, the Status field and option IDs with `gh project field-list "$board" --owner "$owner" --format json`, and each issue's node ID with `gh issue view "$number" --repo "$repo" --json id --jq .id`. Then:
+5. For a new issue, apply the board placement and links agreed with the draft. If a step here fails, continue from `$url`: never run `gh issue create` again, which files a duplicate. Look up the project ID with `gh project view "$board" --owner "$owner" --format json --jq .id`, the Status field and option IDs with `gh project field-list "$board" --owner "$owner" --format json`, and each issue's node ID with `gh issue view "$number" --repo "$repo" --json id --jq .id`. Set `$new_id` to the new issue's node ID. Then:
 
    ```sh
    item=$(gh project item-add "$board" --owner "$owner" --url "$url" --format json --jq .id)
@@ -204,19 +204,19 @@ A new issue gets an issue type, the labels its repository calls for, its parent 
      }'
    ```
 
-   Add each blocking link, with `$issue_id` as the issue that waits and `$blocking_id` as the issue it waits for:
+   Add each blocking link, with `$waiting_id` as the issue that waits and `$blocking_id` as the issue it waits for. One of the two is always `$new_id`:
 
    ```sh
-   gh api graphql -f issue="$issue_id" -f blocking="$blocking_id" -f query='
+   gh api graphql -f issue="$waiting_id" -f blocking="$blocking_id" -f query='
      mutation($issue: ID!, $blocking: ID!) {
        addBlockedBy(input: {issueId: $issue, blockingIssueId: $blocking}) { issue { number } }
      }'
    ```
 
-   Link the issue under its parent, with `$parent_id` as the parent's node ID:
+   Link the new issue under its parent, with `$parent_id` as the parent's node ID. The child is always the new issue:
 
    ```sh
-   gh api graphql -f parent="$parent_id" -f child="$issue_id" -f query='
+   gh api graphql -f parent="$parent_id" -f child="$new_id" -f query='
      mutation($parent: ID!, $child: ID!) {
        addSubIssue(input: {issueId: $parent, subIssueId: $child}) { subIssue { number } }
      }'

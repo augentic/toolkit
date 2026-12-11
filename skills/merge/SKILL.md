@@ -202,13 +202,19 @@ final report.
    : "${candidate_dir:?}" "${start:?}"
    candidate=$(git -C "$candidate_dir" rev-parse --verify 'HEAD^{commit}')
    git -C "$candidate_dir" merge-base --is-ancestor "$start" "$candidate"
-   git -C "$candidate_dir" log --show-signature "$start..$candidate"
+   git -C "$candidate_dir" log --first-parent --show-signature "$start..$candidate"
    git -C "$candidate_dir" diff "$start...$candidate"
    printf 'Inspected candidate: %s\n' "$candidate"
    ```
 
    Every new commit must be signed and signed off, and the diff must match
-   the submission scope. The full local suite (such as `make ci`) belongs to
+   the submission scope. A conflict repair merges in base commits that are
+   already on the base branch and are not this PR's: `--first-parent` leaves
+   them out of the log, and the diff above includes their changes. For a
+   merge repair, check scope with `git show --remerge-diff "$candidate"`,
+   which shows only how the conflicts were resolved, and with
+   `git diff "refs/remotes/origin/$base...$candidate"`, the whole PR against
+   its base. The full local suite (such as `make ci`) belongs to
    `/implement`; report its handoff results rather than rerunning it. Unless the
    repository requires a separate local submission check, run no local suite to
    publish. Use GitHub's checks on the published head to determine whether the
@@ -304,16 +310,17 @@ resets the budget. Bound waits and local checks by the remaining time; stop
 when the deadline expires. After the last allowed push, still verify its
 result within that deadline; stop if another push is needed.
 
-Record the deadline as a clock time at the handoff. A fresh shell loses its
-variables, so carry the printed number into later commands as a literal:
+Record the deadline as a clock time at the handoff, with `<minutes>` as the
+agreed budget:
 
 ```sh
-deadline=$(( $(date +%s) + 45 * 60 ))
-printf 'Deadline: %s\n' "$deadline"
+printf 'Deadline: %s\n' "$(( $(date +%s) + <minutes> * 60 ))"
 ```
 
-Before each wait and each repair, print what is left with
-`echo "$(( deadline - $(date +%s) ))s left"` rather than estimating it.
+A fresh shell loses its variables, so write the printed number into later
+commands as a literal. Before each wait and each repair, print what is left
+with `echo "$(( <deadline> - $(date +%s) ))s left"`, `<deadline>` replaced
+by that number, rather than estimating it.
 
 1. **Read the PR, not just the checks.** Recheck the identity, open state,
    draft status, head and `mergeable` as at handoff. `CONFLICTING` means the
@@ -432,11 +439,13 @@ Before each wait and each repair, print what is left with
    them instead of rereading the feeds every minute:
 
    ```sh
-   gh pr checks "$number" --repo "$repo" --watch --fail-fast --interval 30
+   gh pr checks "$number" --repo "$repo" --watch --interval 30
    ```
 
    Give the command a timeout no longer than the time left. It returns when
-   every check has finished or one has failed. Just after a push it can exit
+   every check has finished. Don't add `--fail-fast`: a failed informational
+   check would make every rerun return at once while required checks are
+   still running. Just after a push it can exit
    at once with no checks reported: wait a minute and run it again. Then take
    the full snapshot from step 1. Check the actual states,
    not just the CLI exit code. The repository's `AGENTS.md` lists its required
