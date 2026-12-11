@@ -1,17 +1,18 @@
 ---
-name: issues-create
+name: draft
 description: >-
-  Writes and rewrites GitHub issues the maintainer reads in about a minute: a
-  short title, then the problem, its cause and the fix in a few plain sentences
-  each, and any decisions needed. Everything the implementer needs sits below,
-  in a collapsed Agent instructions section. Use when creating, filing, editing
-  or rewriting a GitHub issue or follow-up, or when a review or plan changes
-  one.
+  Draft or revise an issue the maintainer can read in about a minute. Use to
+  file a new GitHub issue or follow-up, or to update an existing issue after
+  a review or plan changes it. Keep the problem, cause, fix and open decisions
+  visible, with implementation details in a collapsed Agent instructions section.
+  File a new issue with its type, board position and blocking links.
 ---
 
-# GitHub issues
+# Draft a GitHub issue
 
-Read the repo's AGENTS.md first. It holds what this skill leaves to each repo: the glossary, the security policy, the conflict files, and the labels that keep an issue for a local plan.
+Choose the target repository before reading or writing an issue. Use the repository the maintainer named (including a qualified issue reference); otherwise use the checkout's GitHub `origin`. A named companion repository may differ from `origin`. If the named repository and issue reference disagree, or the target is unclear, stop and ask. Verify its host and owner/name with `gh repo view "$repo" --json url`, then pass that `HOST/OWNER/REPO` as `--repo "$repo"` to every issue operation.
+
+Read the target repo's AGENTS.md first. It holds what this skill leaves to each repo: the glossary, the security policy, the conflict files, and the labels that keep an issue for a local plan.
 
 ## Two parts
 
@@ -33,7 +34,7 @@ Use these `##` headings, in this order, and no others:
 
 The caps are ceilings, not targets. The visible part is prose, apart from the decisions. It has no tables, code blocks, case lists, links to code, test names or review IDs. Keep code identifiers out of it. Where a decision needs one, such as the name of a setting, give it in backticks after the plain description.
 
-An agent never settles a design question. It asks, recommends and says why. Once the maintainer answers, fold the answer into Fix and delete the bullet. The section goes with its last bullet, and only then is the issue `agent-ready`.
+An agent never settles a design question. It asks, recommends and says why. Once the maintainer answers, fold the answer into Fix and delete the bullet. The section goes with its last bullet.
 
 ### A parent
 
@@ -127,14 +128,83 @@ The first hides the symptom behind internal terms. The second states the fix as 
 
 A change across repos is one issue per repo, each linking the others. A downstream issue is blocked until the upstream release it needs is published.
 
+## Type, board and blockers
+
+A new issue gets an issue type, a place on its project board, and its blocking links. Work them out while drafting, and show them with the draft: the type, the board, the status, where it ranks and why, and what it waits for or blocks.
+
+1. **Find the board.** Set `$owner` to the OWNER in `$repo`. Use the open organization project that links the target repository:
+
+   ```sh
+   gh api graphql -F owner="$owner" -f query='
+     query($owner: String!) {
+       organization(login: $owner) {
+         projectsV2(first: 50) { nodes { number title closed repositories(first: 50) { nodes { nameWithOwner } } } }
+       }
+     }' --jq '.data.organization.projectsV2.nodes[] | select(.closed | not) | {number, title, repos: [.repositories.nodes[].nameWithOwner]}'
+   ```
+
+   If no board links the target, say so and file without one. If more than one does, ask. Read the board's README with `gh project view "$board" --owner "$owner" --format json --jq .readme`. It defines the board's issue types, statuses, fields and ranking rule. Where it differs from this skill, follow it.
+2. **Choose the type** from the organization's issue types, as the README describes them. A parent is usually a Goal.
+3. **Find the blockers.** An issue is blocked by each open issue that must finish first, in any repository. It blocks each open issue that can't start until it finishes. These match Lands in under Scope and Ordering. A wait on something that isn't an issue, such as a release or a decision, is named in the issue and gets no link. Work that only touches the same files is a conflict file under Scope, not a blocker.
+4. **Judge its priority** against the board's other open work, using the README's ranking rule. Read the Todo column in board order:
+
+   ```sh
+   gh api graphql --paginate -F owner="$owner" -F number="$board" -f query='
+     query($owner: String!, $number: Int!, $endCursor: String) {
+       organization(login: $owner) {
+         projectV2(number: $number) {
+           items(first: 100, after: $endCursor, orderBy: {field: POSITION, direction: ASC}) {
+             nodes {
+               id
+               status: fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
+               content { ... on Issue { number title url repository { nameWithOwner } issueType { name } } }
+             }
+             pageInfo { hasNextPage endCursor }
+           }
+         }
+       }
+     }' --jq '.data.organization.projectV2.items.nodes[] | select(.status.name == "Todo")'
+   ```
+
+   Put the issue in Todo only when it is ready to start, with nothing open blocking it and no decision pending, and it ranks high enough for a short Todo list. Place it right after the last item that should come before it, and name the items either side with a one-line reason. Otherwise put it in Backlog, where order implies no priority. For a Goal, recommend a Horizon, and set it only once the maintainer agrees.
+
 ## Before you post
 
-1. Check every claim against the current `main`, and record the commit under Scope. Check a claim about what a library does in the source of the version the lockfile pins.
-2. Count the visible words, headings included: `awk '/^<details>/{exit} {n+=NF} END{print n}' issue.md`. Over the budget, cut, or move the detail into the agent instructions.
+1. Check every claim against the target repository's current `main`, and record the commit under Scope. Check a claim about what a library does in the source of the version the lockfile pins.
+2. Count the visible words, headings included but sub-issue entries excluded: `awk '{sub(/[[:space:]]+$/, "")} /^<details>/{exit} /^## /{subs=($0=="## Sub-issues"); n+=NF; next} !subs{n+=NF} END{print n+0}' issue.md`. Over the budget, cut, or move the detail into the agent instructions.
 3. Run the cold-reader check, and revise until it passes.
-4. Post from a file: `gh issue create --body-file <file>` or `gh issue edit <n> --body-file <file>`.
+4. Create with `url=$(gh issue create --repo "$repo" --title "$title" --body-file "$file" --type "$type")`. For an edit, use `gh issue edit "$number" --repo "$repo" --body-file "$file"` and add `--title "$title"` only if the reviewed title changed. Read back the saved title and body from the same repository.
+5. For a new issue, apply the board placement and links agreed with the draft. Look up the project ID with `gh project view "$board" --owner "$owner" --format json --jq .id`, the Status field and option IDs with `gh project field-list "$board" --owner "$owner" --format json`, and each issue's node ID with `gh issue view "$number" --repo "$repo" --json id --jq .id`. Then:
 
-The cold-reader check uses a fresh, read-only subagent. Give it the title and the visible part, everything above `<details>`, and the glossary if AGENTS.md names one, with this prompt:
+   ```sh
+   item=$(gh project item-add "$board" --owner "$owner" --url "$url" --format json --jq .id)
+   gh project item-edit --id "$item" --project-id "$project_id" \
+     --field-id "$status_field" --single-select-option-id "$status_option"
+   ```
+
+   For Todo, move the item after the one that should precede it. Leave out `-f after=…` to put it first:
+
+   ```sh
+   gh api graphql -f project="$project_id" -f item="$item" -f after="$after_item" -f query='
+     mutation($project: ID!, $item: ID!, $after: ID) {
+       updateProjectV2ItemPosition(input: {projectId: $project, itemId: $item, afterId: $after}) { clientMutationId }
+     }'
+   ```
+
+   Add each blocking link, with `$issue_id` as the issue that waits and `$blocking_id` as the issue it waits for:
+
+   ```sh
+   gh api graphql -f issue="$issue_id" -f blocking="$blocking_id" -f query='
+     mutation($issue: ID!, $blocking: ID!) {
+       addBlockedBy(input: {issueId: $issue, blockingIssueId: $blocking}) { issue { number } }
+     }'
+   ```
+
+   Read back the type and status with `gh issue view "$url" --json issueType,projectItems`, and the links with the issue's `blockedBy` and `blocking` fields in GraphQL. Rerun the Todo query to confirm the position.
+
+Post only when the maintainer asked you to file or update the issue, directly or through a skill such as `/implement`. Otherwise show the draft and stop.
+
+The cold-reader check uses a fresh, read-only subagent. Asking to file or update an issue with this skill is the maintainer's request for that subagent. Where subagents are unavailable, say the check couldn't run and ask the maintainer whether to post without it. Give it the title and the visible part, everything above `<details>`, and the glossary if AGENTS.md names one, with this prompt:
 
 > Read only the issue below and the glossary. Do not open other files or search code. In three sentences, say what the problem is, why it happens and what the fix is. Then list every word, name or issue reference you could not understand.
 
@@ -147,13 +217,7 @@ The draft passes when the summary matches what you meant and nothing left on the
 - Rewrite in place, so the body reads as one current statement. Never append an "Update" section.
 - An issue in the earlier shape, with a Summary heading and collapsed Implementation notes, is rewritten into this one whenever it is edited.
 - When a fact changed, say what changed and why in a comment of at most three sentences.
-- Leave the board status and sub-issue links alone.
-
-## Resolving with a cloud agent
-
-The maintainer hands an `agent-ready` issue to a cloud agent with the `issues-resolve` skill. That skill holds the comment that starts the agent, the checks made before posting it, and what a draft PR needs before it is marked ready.
-
-It decides which issues can run side by side from their agent instructions. So Scope names every package the fix changes, and Ordering names every issue it can't be worked on beside.
+- Leave the issue type, board status and position, and sub-issue links alone. If the edit changes what the issue waits for or blocks, say so and ask before changing its blocking links.
 
 ## More
 
