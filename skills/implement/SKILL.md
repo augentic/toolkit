@@ -11,8 +11,9 @@ disable-model-invocation: true
 
 `/implement <issue>` starts a local planning session with the maintainer.
 If no GitHub issue reference is supplied, ask for one before starting.
-Review the issue, question whether it is worth doing, update it if needed, and
-present a plan. **Wait for approval of that plan before implementing it.**
+Review the issue, question whether it is worth doing, and present a plan with
+the issue changes it needs. **Wait for approval of that plan before editing
+the issue or implementing it.**
 The endpoint is an uncommitted change ready for [`/merge`](../merge/SKILL.md),
 not a published or merged PR.
 
@@ -45,57 +46,70 @@ and maintain.
 If the need is unproven, the problem doesn't arise in practice, or the value
 looks low for the cost, lead your review with that finding and its evidence.
 Recommend closing, narrowing or deferring the issue, then **ask the maintainer
-whether to proceed** and wait for the answer before editing the issue or
-planning. If they choose to proceed, carry the concern into the plan and
-continue.
+whether to proceed** and wait for the answer before planning. If they choose
+to proceed, carry the concern into the plan and continue.
 
 Judge the **problem and the proposed fix separately**. Does the problem still
 exist? Does the proposed change fix its cause? Compare it with the strongest
 plausible alternative, including an existing facility or no change. Recommend
-one approach and explain the tradeoff. If a decision changes behaviour, scope
-or an **Accepted when** item, ask the maintainer before writing that choice
-into the issue. Surface blockers rather than silently broadening the work.
+one approach and explain the tradeoff. A decision that changes behaviour,
+scope or an **Accepted when** item is the maintainer's: put it to them in the
+plan, and never write your own choice into the issue. Surface blockers rather
+than silently broadening the work.
 
-## 2. Bring the issue up to date
+## 2. Plan, with the issue changes it needs
 
-A normal invocation includes editing the named issue during planning. Honour
-a narrower request such as “review only” without writing to GitHub.
-Use [`/draft`](../draft/SKILL.md) for the edit: correct stale facts,
-incorporate agreed decisions, and make the acceptance criteria testable.
+Put the plan in this thread as one message the maintainer can approve, so the
+issue is edited once and only after they agree:
+
+- **Decisions.** Each open decision first, with your recommendation and one
+  reason. The plan assumes the recommendations, and approving it accepts them.
+- **Issue changes.** What the issue needs before it can stand as the plan's
+  reference: stale facts corrected, agreed decisions folded in, and acceptance
+  criteria made testable. Prepare them with [`/draft`](../draft/SKILL.md) but
+  do not post yet. Show what changes, or say the issue stands as written.
+- **Steps.** For each, the behaviour to change, the affected files or crates,
+  and the test or other observable result that proves it. Cover every
+  **Accepted when** item as the issue changes leave it, including docs,
+  generated files and release notes where applicable. If this is one PR in an
+  agreed series, identify the items it owns and those explicitly assigned to
+  later PRs.
+- **Verification.** The exact commands, ordering constraints, conflict files
+  and what's out of scope.
+
+End with the issue link, the `main` SHA reviewed, and a request to approve or
+revise the plan. An open dependency blocks the plan: say so instead of asking
+for approval. Do not start coding while a decision or dependency is open.
+Approval covers the issue changes and this implementation, not publication or
+landing.
+
+## 3. Update the issue
+
+On approval, post the agreed issue changes with `/draft` before coding. A
+normal invocation includes this edit. Honour a narrower request such as
+“review only” without writing to GitHub.
 Re-read the body before editing so you don't overwrite a collaborator's changes.
 Update it in place, briefly comment on what changed and why, and verify the
 saved body. If it already stands as written, leave it alone. Don't change
 labels, board state or assignments as a side effect.
 
-## 3. Plan against the updated issue
-
-Put the plan in this thread. For each step, name the behaviour to change, the
-affected files or crates, and the test or other observable result that proves
-it. Cover every **Accepted when** item, including docs, generated files and
-release notes where applicable. If this is one PR in an agreed series, identify
-the items it owns and those explicitly assigned to later PRs. List the exact
-verification commands, ordering constraints, conflict files and what's out of scope.
-
-End with the issue link, the `main` SHA reviewed, and a request to approve or
-revise the plan. Do not start coding while a decision or dependency is open.
-Approval covers this implementation, not publication or landing.
-
 ## 4. Implement and verify
 
-On approval, start from the reviewed SHA. If the checkout holds edits that
-don't belong to this issue, stop and ask rather than mixing them in.
-Otherwise create a topic branch there (`git switch -c <topic> <sha>`);
-`/merge` commits it later. If `main` has moved since the review, recheck the
-claims the plan depends on first.
+Fetch `main` again. If it has moved since the review, recheck the claims the
+plan depends on and start from the new SHA; otherwise start from the reviewed
+one. Record the SHA you start from for the handoff. If the checkout holds
+edits that don't belong to this issue, stop and ask rather than mixing them
+in. Otherwise create a topic branch there (`git switch -c <topic> <sha>`);
+`/merge` commits it later.
 
 Implement the agreed steps and run their checks. Do not edit the issue during
 implementation or weaken a criterion to make the change pass. Note incidental
 drift, such as a moved line, for the PR description and carry on. If new
 evidence changes the fix or an acceptance criterion, stop and raise it with
-the maintainer in this thread, then return to step 2 or 3 with their decision.
-If they can't decide now, stop and use the repository's `AGENTS.md` stop rule
-to determine where to record the blocker. Never put private advisory details
-in a public issue or PR.
+the maintainer in this thread, then return to step 2 with their decision.
+If they can't decide now, stop and record the blocker where the repository's
+`AGENTS.md` says to, or in this thread if it doesn't say. Never put private
+advisory details in a public issue or PR.
 
 Review the final diff against the approved scope. Then **run the repository's
 full local suite on the final tree before reporting**: the command `AGENTS.md`
@@ -109,11 +123,46 @@ Fix failures caused by this change or covered by its approved scope, then
 rerun the suite on the final tree. If a failure appears unrelated, compare the
 same check under the same conditions on the clean base. Record both revisions
 and results; do not extend the change to fix the base. If the cause is unclear,
-stop and ask. Hand off the checks actually run, evidence for this PR's
-acceptance items, any items agreed for later PRs, and any drift.
+stop and ask.
 
-Report **ready** only when the in-scope items pass and the full suite passed on
-the final tree. Report **blocked** with the reason and next action for an
+## 5. Hand off to `/merge`
+
+Once the suite has run on the final tree, record that tree. This reads the
+working tree through a temporary index, so it changes neither the index nor
+any file:
+
+```sh
+set -e
+tmp_index="${TMPDIR:-/tmp}/implement-index.$$"
+cp "$(git rev-parse --git-path index)" "$tmp_index"
+GIT_INDEX_FILE="$tmp_index" git add -A
+GIT_INDEX_FILE="$tmp_index" git write-tree
+rm -f "$tmp_index"
+```
+
+`/merge` compares the hash with the tree it commits, which shows whether
+anything changed after the suite ran. If you edit a file afterwards, rerun
+the suite and record the tree again.
+
+End your report with this block, under this exact heading, so `/merge` can
+find it from another thread:
+
+```markdown
+## Handoff to /merge
+
+- Issue: `owner/repo#123`, closed by this PR (or: part of it, with later PRs)
+- Base: `main` at `<SHA>`
+- Topic branch: `<name>`
+- Tested tree: `<hash>`
+- Status: ready
+- Checks: each command run on the tested tree, with its result
+- Accepted when: each item this PR owns, with its evidence
+- Later PRs: the items agreed for later PRs, or none
+- Drift: incidental drift for the PR description, or none
+```
+
+Status is **ready** only when the in-scope items pass and the full suite passed
+on the final tree. It is **blocked**, with the reason and next action, for an
 in-scope failure, unmet in-scope item or missing submission prerequisite. When
 local success is not a submission prerequisite, report a confirmed unrelated
 failure as **also fails on base**, or an unavailable suite as **not run

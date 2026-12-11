@@ -19,8 +19,26 @@ Repository-specific rules still live in each repository's `AGENTS.md`.
 To adopt these skills in another repository, copy toolkit's
 [draft](../.agents/skills/draft/SKILL.md),
 [implement](../.agents/skills/implement/SKILL.md), and
-[merge](../.agents/skills/merge/SKILL.md) wrappers to the same paths.
+[merge](../.agents/skills/merge/SKILL.md) wrappers to the same paths, and give
+the repository's `AGENTS.md` the rules below.
 Update procedures in the canonical runbooks under `skills/`, not the wrappers.
+
+### What a repository's `AGENTS.md` provides
+
+The runbooks leave repository rules to each repository's `AGENTS.md`. A
+runbook falls back as shown when a rule is missing, so the first two matter
+most: without them every `/merge` stops to ask.
+
+| Rule | Read by | Without it |
+|---|---|---|
+| That invoking `/merge` or **Merge Changes** authorizes committing the thread's work, pushing its topic branch and opening or updating its PR | `/merge` | Stops for separate authorization. |
+| The checks that must pass on a PR head, and the informational ones | `/merge` | Asks which checks gate the PR. |
+| The full local suite that verifies an implementation | `/implement` | Says the suite did not run and which checks ran instead. |
+| Where to record a blocker when a decision must wait | `/implement` | Records it in the thread. |
+| The glossary | `/draft` | Explains each term in the issue. |
+| The security policy | `/draft` | Asks before filing a vulnerability. |
+| The conflict files | `/draft`, `/implement` | Scope says “none”. |
+| The labels a change needs, such as those that keep it for a local plan | `/draft` | Applies no label. |
 
 ### Use Merge Changes in Delta
 
@@ -59,9 +77,9 @@ Run `npx skills update` later to pick up changes.
 
 ## Using them
 
-Use `/draft` to draft or revise an issue and `/implement <issue>` to work on
-one. Use `/release emery` or `/release omnia` to release the corresponding
-pair. The release skill publishes packages, so it never starts by itself.
+Use `/draft` to draft or revise an issue, `/implement <issue>` to work on
+one, and `/merge` to submit the result. Use `/release emery` or
+`/release omnia` to release the corresponding pair. The release skill publishes packages, so it never starts by itself.
 
 ## Adding a skill
 
