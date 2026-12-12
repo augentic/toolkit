@@ -18,6 +18,8 @@ Read the repository's testing policy first: its `AGENTS.md`, the docs that
 file links, and the "This repository" section of the file that sent you
 here. They win. They also say which boundaries tests drive and which
 commands run them. Where they say nothing, [rules.md](rules.md) is the rule.
+If the repository has no testing policy at all, rule 1 decides which unit
+tests may stay: say that you assumed it, so the maintainer can see the gap.
 
 Cite a rule by its number, as in "rule 4".
 

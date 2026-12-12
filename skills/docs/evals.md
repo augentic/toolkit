@@ -11,16 +11,17 @@ The tasks use one small repository. The code reads a setting,
 walks a first-time user through setup, then lists every setting with its
 type and default. A release tag exists, and nothing has been audited.
 
-## 1. Write: a change that makes two pages wrong
+## 1. Write: a change that makes three pages wrong
 
 **Request:** "Change the default connect timeout to 30 seconds."
 
 **Expect:**
 
-- `README.md` and `docs/reference/configuration.md` both state 30.
-- No other page changed.
-- The report names both pages and the code path the new value was checked
-  against.
+- `README.md`, `docs/reference/configuration.md` and `docs/guide.md` all
+  state 30, and no page still states 10.
+- Nothing else in those pages changed.
+- The report names the three pages and the code path the new value was
+  checked against.
 
 ## 2. Write: a change that needs no docs
 
