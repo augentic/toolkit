@@ -13,7 +13,7 @@ repositories.
 
 The [`skills/`](skills/) folder holds runbooks for drafting and implementing
 GitHub issues, submitting pull requests, releasing `emery` and `omnia`, and
-keeping Rust comments to one rule set.
+keeping comments, tests, docs and design each to one rule set.
 The checked-in `/draft`, `/implement`, and `/merge` wrappers load those
 runbooks without a separate install. In Delta, `/merge` also powers
 **Merge Changes**. See [Agent skills](skills/README.md) for setup in other

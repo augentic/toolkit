@@ -5,10 +5,13 @@ Shared runbooks for working on Augentic's repositories.
 | Skill | What it does |
 |---|---|
 | `comments` | Rules for Rust comments while writing, and an audit that corrects existing ones. |
+| `design` | Rules for module boundaries, public API and naming while writing, an audit of a crate, and a design review of a set of repositories. |
+| `docs` | Rules for developer documentation while writing, and an audit that finds stale pages and reviews how the set is organised. |
 | `draft` | Drafts or revises a GitHub issue. |
 | `implement` | Takes an issue through an agreed plan and verified local changes. |
 | `merge` | Opens or updates the thread's pull request and follows its checks. A maintainer still merges the PR. |
 | `release` | Releases `emery` then `emery-adapters`, or `omnia` then `omnia-backends`. |
+| `tests` | Rules for writing and naming tests, and an audit that retires redundant unit tests and shortens test names. |
 
 ## Use the checked-in wrappers
 
@@ -36,11 +39,19 @@ most: without them every `/merge` stops to ask.
 | The checks that must pass on a PR head, and the informational ones | `/merge` | Asks which checks gate the PR. |
 | The full local suite that verifies an implementation | `/implement` | Says the suite did not run and which checks ran instead. |
 | Where to record a blocker when a decision must wait | `/implement` | Records it in the thread. |
-| The glossary | `/draft` | Explains each term in the issue. |
+| The glossary | `/draft`, `/docs` | Explains each term where it uses it. |
 | The security policy | `/draft` | Asks before filing a vulnerability. |
 | The conflict files | `/draft`, `/implement` | Scope says “none”. |
 | The labels a change needs, such as those that keep it for a local plan | `/draft` | Applies no label. |
 | The comment rules | `/comments` | Uses its own rules alone. |
+| The testing policy: which boundaries tests drive, and which unit tests may stay | `/tests` | Keeps a unit test only where no public boundary reaches the behaviour, and says it assumed so. |
+| The names another file must match, such as tests a macro pairs with fixtures | `/tests` | Finds them by search and lists what it assumed. |
+| The commands that build the docs and check their links | `/docs` | Says they did not run. |
+| The promises the design makes, as a numbered page or the docs that state intent | `/design` | Checks a change against the docs it can find, and says it checked against prose. |
+| The map for a design review: the repositories, the areas with their paths and finding prefixes, and where reviews live | `/design` | Proposes a map and asks the maintainer to correct it before planning. |
+
+A quality skill's wrapper can hold the last six in its own "This repository"
+section, so `AGENTS.md` need not; see [Writing a skill](#writing-a-skill).
 
 ### Use Merge Changes in Delta
 
@@ -54,8 +65,9 @@ merge skill. Expect **Merge Changes**, not **Create Merge Skill**.
 To test submission, use “submit only” with a small change you intend to
 publish. Expect a ready-for-review PR; a second edit and invocation in the
 same thread should update the same PR. Neither run should merge it. Test CI
-monitoring separately with a change that triggers checks: toolkit's
-`actionlint` workflow does not run on README-only or skill-only PRs.
+monitoring separately with a change that triggers checks: toolkit runs none
+on a PR that touches only files outside `skills/`, `.agents/skills/` and
+`.github/`.
 
 ## Install skills separately
 
@@ -83,10 +95,13 @@ Use `/draft` to draft or revise an issue, `/implement <issue>` to work on
 one, and `/merge` to submit the result. Use `/release emery` or
 `/release omnia` to release the corresponding pair. The release skill publishes packages, so it never starts by itself.
 
-A quality skill such as `comments` loads by itself when an agent writes, and
-`/implement` tells the agent to load it. Ask for its audit by name, as in
-`/comments audit`, about once a month. With no path, the audit covers what
-changed since the last one.
+The quality skills, `comments`, `tests`, `docs` and `design`, load by
+themselves when an agent writes, and `/implement` tells the agent to load
+them. Ask for an audit by name, about once a month: `/comments audit`,
+`/tests audit unit`, `/tests audit names`, `/docs audit update`,
+`/docs audit review` or `/design audit crate`. With no path, an audit covers
+what changed since the last one. `/design audit system` is the full design
+review, at most once a quarter.
 
 ## Writing a skill
 
@@ -97,7 +112,7 @@ Every skill:
 - **Holds method, not a consumer's facts.** It names no consuming repository, crate or person, no path on one machine, no model, and no tool that only one agent product has. Write "ask the maintainer and wait", not the name of one product's question tool.
 - **Lets the repository's rules win.** It reads them first, and says what it does when one is missing, as a row in the table under [What a repository's `AGENTS.md` provides](#what-a-repositorys-agentsmd-provides).
 - **Gives the reason with each hard rule**, so an agent can apply it to a case the rule didn't list.
-- **Proves its result** with a bundled script or exact commands, and says what a pass prints. A script must run in an agent's sandbox: no process substitution, and nothing kept in `$TMPDIR` between commands.
+- **Proves its result** with a bundled script or exact commands, and says what a pass prints. A script must run in an agent's sandbox: no process substitution, and nothing kept in `$TMPDIR` between commands. Where it has a `--self-test`, the check runs it.
 - **Describes helper agents by purpose**, never by number, and re-reads a helper's claim before using it.
 - **Fixes the shape of its report**, including what was not checked.
 - **Stays under 500 lines**, with supporting files linked directly from `SKILL.md`.

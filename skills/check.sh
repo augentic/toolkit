@@ -159,6 +159,11 @@ check_skill() { # root name
     if grep -q -E '[<>]\(' "$script"; then
       fail "$script" script "uses process substitution"
     fi
+    # A script that can test itself is run here, so that CI proves it on the
+    # runner's shell and awk as well as on the author's.
+    if grep -q -e '--self-test' "$script" && ! bash "$script" --self-test > /dev/null 2>&1 < /dev/null; then
+      fail "$script" script "its --self-test fails"
+    fi
   done < "$work/scripts"
 
   # wrapper
@@ -319,6 +324,8 @@ self_test() {
   expect script "a script with a syntax error"
   fresh; echo 'diff <(sort a) <(sort b)' > "$skill_dir/scripts/bad.sh"
   expect script "a script that uses process substitution"
+  fresh; echo 'case "${1:-}" in --self-test) exit 1 ;; esac' > "$skill_dir/scripts/bad.sh"
+  expect script "a script whose own self-test fails"
 
   fresh; edit 's/^name: sample/name: other/' "$wrapper_file"
   expect wrapper "a wrapper with another name"
