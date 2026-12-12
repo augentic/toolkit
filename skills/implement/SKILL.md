@@ -102,6 +102,8 @@ edits that don't belong to this issue, stop and ask rather than mixing them
 in. Otherwise create a topic branch there (`git switch -c <topic> <sha>`);
 `/merge` commits it later.
 
+Before writing tests, comments or docs, or changing a module boundary or
+public API, load the repository's skill for that topic if it has one.
 Implement the agreed steps and run their checks. Do not edit the issue during
 implementation or weaken a criterion to make the change pass. Note incidental
 drift, such as a moved line, for the PR description and carry on. If new

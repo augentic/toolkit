@@ -16,10 +16,10 @@ or an instruction to complete one does not grant that authorization.
 
 ## Commands
 
-The repository is reusable GitHub workflows, composite actions, and the shared mise tasks of [`mise/rust.toml`](mise/rust.toml); there is nothing to build here. The one check is `lint.yaml`: [actionlint](https://github.com/rhysd/actionlint) over `.github/workflows/` and `.github/actions/`. Run `actionlint -color` from the repository root before handing over; if it cannot run, say exactly why. The workflows and tasks are exercised by the consuming repositories, not here.
+The repository is reusable GitHub workflows, composite actions, and the shared mise tasks of [`mise/rust.toml`](mise/rust.toml); there is nothing to build here. There are two checks. `lint.yaml` runs [actionlint](https://github.com/rhysd/actionlint) over `.github/workflows/` and `.github/actions/`: run `actionlint -color` from the repository root before handing over. `skills.yaml` runs [`skills/check.sh`](skills/check.sh) over the agent skills: after a change under `skills/` or `.agents/skills/`, run `bash skills/check.sh`, and `bash skills/check.sh --self-test` if you changed the script. If a check cannot run, say exactly why. The workflows and tasks are exercised by the consuming repositories, not here.
 
 ## Pull request checks
 
-`actionlint` must pass on the head commit of a pull request that changes `.github/workflows/**` or `.github/actions/**`. It does not run on any other pull request, and its absence there is not a failure: such a pull request has no required check.
+`actionlint` must pass on the head commit of a pull request that changes `.github/workflows/**` or `.github/actions/**`. `skills` must pass on one that changes `skills/**`, `.agents/skills/**` or `.github/workflows/skills.yaml`. Neither runs on any other pull request, and its absence there is not a failure: a pull request that changes none of these paths has no required check.
 
 `CodeQL`, `Analyze (actions)` and Claude Code Review are informational. A neutral or skipped result from them doesn't block. Their findings, and any failure, are still read and triaged.
