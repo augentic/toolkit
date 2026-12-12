@@ -57,7 +57,7 @@ Pull requests should be targeted at the `main` branch. Before creating a pull re
 
 1. Create a feature branch off of `main`.
 2. [Rebase](https://git-scm.com/book/en/Git-Branching-Rebasing) your local changes against `main`.
-3. Run [actionlint](https://github.com/rhysd/actionlint) from the repository root and confirm that it passes, as the `Lint workflows` check does.
+3. Run [actionlint](https://github.com/rhysd/actionlint) from the repository root and confirm that it passes, as the `Lint workflows` check does. If you changed an agent skill, run `bash skills/check.sh` as well, as the `Check skills` check does.
 4. Accept the Developer's Certificate of Origin on all commits (see above).
 
 All contributions are made via pull request. All patches from all contributors get reviewed. At least one review from a maintainer is required for all patches (even patches from maintainers). When CI fails, authors are expected to update the pull request until it passes.

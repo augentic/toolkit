@@ -1,0 +1,34 @@
+# Checks the agent skills under skills/ against the rules in skills/README.md.
+
+name: Check skills
+
+on:
+  pull_request:
+    paths:
+      - 'skills/**'
+      - '.agents/skills/**'
+      - '.github/workflows/skills.yaml'
+  push:
+    branches: [main]
+    paths:
+      - 'skills/**'
+      - '.agents/skills/**'
+      - '.github/workflows/skills.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  skills:
+    name: skills
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Prove each rule rejects a bad sample
+        run: bash skills/check.sh --self-test
+        shell: bash
+      - name: Check the skills
+        run: bash skills/check.sh
+        shell: bash
