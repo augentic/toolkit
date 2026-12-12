@@ -39,7 +39,9 @@ does not own, so only the maintainer decides when one runs.
    change hides the change from its reviewer. Note the breach in your
    report instead, for the next audit.
 2. **Decide what is public.** `///` goes on items a user of the crate can
-   reach. A `pub` item inside a private module is private and takes `//`.
+   reach, including one in a private module that a `pub use` re-exports. A
+   `pub` item in a private module that nothing re-exports is private and
+   takes `//`.
 3. **Write to the rules.** Say what the code cannot show. When you change
    what an item does, bring its comment up to date in the same edit: a
    comment the code contradicts misleads the next reader.

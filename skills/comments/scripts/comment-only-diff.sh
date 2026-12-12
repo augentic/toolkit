@@ -22,9 +22,11 @@ comment-only-diff.sh clean <snapshot>
     Remove the snapshot.
 
 Paths are relative to the directory `snapshot` runs from; `check` and `clean`
-may run from anywhere. Build output (`target/`) is skipped. A `//` on a line
-that also holds a quote or backtick is kept, so a `//` inside a string
-literal is never stripped. Block comments are not handled.
+may run from anywhere. Cargo build output, a `target` folder that holds a
+`CACHEDIR.TAG`, is skipped. A trailing `//` whose text holds a quote or a
+backtick is kept, so a `//` inside a string literal is never stripped; a
+change to such a comment therefore shows as a difference. Block comments are
+not handled.
 EOF
   exit 2
 }
@@ -52,11 +54,22 @@ case "${1:-}" in
   snapshot)
     shift
     [ $# -gt 0 ] || usage
+    for path in "$@"; do
+      if [ ! -e "$path" ]; then
+        echo "no such path: $path" >&2
+        exit 2
+      fi
+    done
     dir=$(mktemp -d "$(snapshot_home)/snap.XXXXXX")
+    # A snapshot that fails part-way must not be left behind to look whole.
+    trap 'rm -rf "$dir"' EXIT
     pwd > "$dir/.root"
-    find "$@" \( -name target -o -name .git \) -prune -o -name '*.rs' -type f -print > "$dir/.files"
+    # Only Cargo's build output is skipped. Cargo marks it with CACHEDIR.TAG,
+    # which tells it apart from a source module that is also named `target`.
+    find "$@" \( -name .git -o \( -name target -type d \
+        -exec sh -c 'test -f "$1/CACHEDIR.TAG"' sh {} \; \) \) -prune \
+      -o -name '*.rs' -type f -print > "$dir/.files"
     if [ ! -s "$dir/.files" ]; then
-      rm -rf "$dir"
       echo "no .rs files under: $*" >&2
       exit 2
     fi
@@ -64,6 +77,7 @@ case "${1:-}" in
       mkdir -p "$dir/$(dirname "$file")"
       cp "$file" "$dir/$file"
     done < "$dir/.files"
+    trap - EXIT
     echo "$dir"
     ;;
   check)

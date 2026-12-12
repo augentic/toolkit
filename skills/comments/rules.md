@@ -14,9 +14,10 @@ repository's own rules say nothing. Cite one by its number.
    is an intra-doc link. No mechanics, history, or migration notes.
 2. `///` goes only on `pub` items (types, fns, fields, variants,
    re-exports) a user of the crate can reach. A `pub` item inside a
-   private module is private. Never on private or `pub(crate)` items,
-   `impl` blocks, or trait-impl methods: an item with no user has no
-   contract to document, and rule 3 covers what it may carry.
+   private module is private, unless a `pub use` lets a user reach it.
+   Never on private or `pub(crate)` items, `impl` blocks, or trait-impl
+   methods: an item with no user has no contract to document, and rule 3
+   covers what it may carry.
 3. A private item takes a `//` above it only when a senior developer
    would not see the fact from the name and signature (a constraint, a
    why, an invariant). Most carry nothing. Delete restatements, match-arm

@@ -54,21 +54,30 @@ crate or directory. For each partition give:
 - the checks to run after it.
 
 Then stop for approval. Apply only the partitions the maintainer approves.
+If a partition with findings is left unapplied, the audit writes no
+[record](#record).
 
 ## Procedure
 
-1. Snapshot each repository in scope, from its root, so the check has a
-   baseline that the working tree's other changes do not disturb:
+The commands below call the check script as `$script`. Set it to the path
+of `scripts/comment-only-diff.sh` in this skill's folder, beside this file.
+It is not a path in the audited repository: only the working directory is.
+
+1. Snapshot each repository in scope, with its root as the working
+   directory, so the check has a baseline that the working tree's other
+   changes do not disturb:
 
    ```bash
-   bash scripts/comment-only-diff.sh snapshot <path>...
+   bash "$script" snapshot <path>...
    ```
 
    It prints the snapshot directory. See [The check script](#the-check-script)
    if you have no local copy of this skill.
 
 2. Decide what is public API. `///` goes on items a user of the crate can
-   reach; a `pub` item inside a private module is private and takes `//`.
+   reach, including one in a private module that a `pub use` re-exports. A
+   `pub` item in a private module that nothing re-exports is private and
+   takes `//`.
 
 3. Edit with targeted replacements, never whole-file rewrites, so code
    cannot change by accident. Blank lines may be inserted to set off
@@ -93,13 +102,20 @@ Then stop for approval. Apply only the partitions the maintainer approves.
 4. Check each snapshot:
 
    ```bash
-   bash scripts/comment-only-diff.sh check <snapshot>
+   bash "$script" check <snapshot>
    ```
 
    A pass prints `comment-only: N files, no code change`. A code change
    prints `CODE DIFF: <file>` with the diff and exits 1: undo that change
    and check again. Exit 2 means a comparison could not run, which is not
    a pass.
+
+   One false alarm is known. So that it never strips part of a string
+   literal, the script keeps a trailing `//` comment whose text holds a
+   quote or a backtick. Adding, removing or rewording such a comment
+   therefore shows as a difference. Where the two sides of a reported
+   diff differ only in that trailing comment, the edit is comment-only:
+   keep it, and list the line in the report as confirmed by eye.
 
 5. Run the repository's own gates where present: format check, lints over
    the touched crates, doc build, and any suite that reads the comments.
@@ -109,7 +125,7 @@ Then stop for approval. Apply only the partitions the maintainer approves.
    prose unless `wrap_comments` is on, so also scan comment lines against
    the repository's `max_width`.
 
-6. Remove each snapshot with `bash scripts/comment-only-diff.sh clean <snapshot>`.
+6. Remove each snapshot with `bash "$script" clean <snapshot>`.
    Then write the record and the report.
 
 ## The check script
@@ -131,9 +147,14 @@ stop, because without the check the audit proves nothing.
 
 An audit whose scope is since last audit, repository or workspace appends
 one line to `.agents/audits.md` at the root of each audited repository,
-even when it found nothing: the next audit starts from that line. A
-narrower audit writes no line, because it did not cover everything since
-the last one. Create the file with this heading if it is missing:
+even when it found nothing: the next audit starts from that line. Two
+audits write no line, because the next one must not skip what they left:
+
+- a narrower audit, which did not cover everything since the last one;
+- an audit that left a planned partition with findings unapplied. Name
+  those partitions in the report, and say that no record was written.
+
+Create the file with this heading if it is missing:
 
 ```markdown
 # Audits
@@ -151,10 +172,14 @@ the last one. Create the file with this heading if it is missing:
 
 To resolve since last audit, read the last line whose skill is `comments`:
 
-- If its **Rules** differs from the current value, the rules have changed.
-  The scope is the repository.
-- Otherwise the scope is the files `git diff --name-only <audited at> -- '*.rs'`
-  lists, which includes uncommitted changes.
+- If its **Rules** differs from the current value, the shared rules have
+  changed. The scope is the repository.
+- If the repository's own comment rules have changed since **Audited at**,
+  the scope is the repository too. The hash does not cover them, so check
+  with `git diff <audited at> -- <file>...` over the files that hold them.
+- Otherwise the scope is the files
+  `git diff --name-only --diff-filter=d <audited at> -- '*.rs'` lists:
+  every changed file that still exists, uncommitted changes included.
 - If no file changed, write the record, report that, and edit nothing.
 
 ## Report
