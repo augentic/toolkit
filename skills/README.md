@@ -32,6 +32,10 @@ To adopt these skills in another repository, copy toolkit's
 give the repository's `AGENTS.md` the rules below.
 Update procedures in the canonical runbooks under `skills/`, not the wrappers.
 
+`skills/draft` and `skills/implement` only send older `/draft` and
+`/implement` wrappers on to `define` and `code`. Remove them once no
+repository checks in those wrappers.
+
 The `/define`, `/code` and `/merge` wrappers stop when they cannot read
 their runbook. A quality wrapper loads in the middle of other work, so when it
 cannot read its runbook it says so and the agent follows the repository's own
