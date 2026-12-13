@@ -33,8 +33,9 @@ give the repository's `AGENTS.md` the rules below.
 Update procedures in the canonical runbooks under `skills/`, not the wrappers.
 
 `skills/draft` and `skills/implement` only send older `/draft` and
-`/implement` wrappers on to `define` and `code`. Remove them once no
-repository checks in those wrappers.
+`/implement` wrappers, and copies installed before the rename, on to
+`define` and `code`. The skills CLI hides them from its picker. Remove them
+once no repository checks in those wrappers.
 
 The `/define`, `/code` and `/merge` wrappers stop when they cannot read
 their runbook. A quality wrapper loads in the middle of other work, so when it
