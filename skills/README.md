@@ -7,25 +7,40 @@ Shared runbooks for working on Augentic's repositories.
 | `comments` | Rules for Rust comments while writing, and an audit that corrects existing ones. |
 | `design` | Rules for module boundaries, public API and naming while writing, an audit of a crate, and a design review of a set of repositories. |
 | `docs` | Rules for developer documentation while writing, and an audit that finds stale pages and reviews how the set is organised. |
-| `draft` | Drafts or revises a GitHub issue. |
-| `implement` | Takes an issue through an agreed plan and verified local changes. |
+| `define` | Drafts or revises a GitHub issue. |
+| `code` | Reviews an issue, agrees a plan with the maintainer, then codes and verifies the change. |
 | `merge` | Opens or updates the thread's pull request and follows its checks. A maintainer still merges the PR. |
 | `release` | Releases `emery` then `emery-adapters`, or `omnia` then `omnia-backends`. |
 | `tests` | Rules for writing and naming tests, and an audit that retires redundant unit tests and shortens test names. |
 
 ## Use the checked-in wrappers
 
-Toolkit and the Omnia and Emery repositories check in `/draft`, `/implement`,
-and `/merge` under `.agents/skills/`. Each wrapper reads its canonical runbook
-from toolkit's `main` at invocation time. No separate install is needed.
-Repository-specific rules still live in each repository's `AGENTS.md`.
+Toolkit and the Omnia and Emery repositories check in the same wrappers under
+`.agents/skills/`: `/define`, `/code` and `/merge`, and the quality skills
+`comments`, `tests`, `docs` and `design`. Each wrapper reads its canonical
+runbook from toolkit's `main` at invocation time. No separate install is
+needed. Repository-specific rules still live in each repository's `AGENTS.md`.
 
 To adopt these skills in another repository, copy toolkit's
-[draft](../.agents/skills/draft/SKILL.md),
-[implement](../.agents/skills/implement/SKILL.md), and
-[merge](../.agents/skills/merge/SKILL.md) wrappers to the same paths, and give
-the repository's `AGENTS.md` the rules below.
+[define](../.agents/skills/define/SKILL.md),
+[code](../.agents/skills/code/SKILL.md),
+[merge](../.agents/skills/merge/SKILL.md),
+[comments](../.agents/skills/comments/SKILL.md),
+[tests](../.agents/skills/tests/SKILL.md),
+[docs](../.agents/skills/docs/SKILL.md) and
+[design](../.agents/skills/design/SKILL.md) wrappers to the same paths, and
+give the repository's `AGENTS.md` the rules below.
 Update procedures in the canonical runbooks under `skills/`, not the wrappers.
+
+`skills/draft` and `skills/implement` only send older `/draft` and
+`/implement` wrappers, and copies installed before the rename, on to
+`define` and `code`. The skills CLI hides them from its picker. Remove them
+once no repository checks in those wrappers.
+
+The `/define`, `/code` and `/merge` wrappers stop when they cannot read
+their runbook. A quality wrapper loads in the middle of other work, so when it
+cannot read its runbook it says so and the agent follows the repository's own
+rules alone; only an audit stops.
 
 ### What a repository's `AGENTS.md` provides
 
@@ -37,12 +52,12 @@ most: without them every `/merge` stops to ask.
 |---|---|---|
 | That invoking `/merge` or **Merge Changes** authorizes committing the thread's work, pushing its topic branch and opening or updating its PR | `/merge` | Stops for separate authorization. |
 | The checks that must pass on a PR head, and the informational ones | `/merge` | Asks which checks gate the PR. |
-| The full local suite that verifies an implementation | `/implement` | Says the suite did not run and which checks ran instead. |
-| Where to record a blocker when a decision must wait | `/implement` | Records it in the thread. |
-| The glossary | `/draft`, `/docs` | Explains each term where it uses it. |
-| The security policy | `/draft` | Asks before filing a vulnerability. |
-| The conflict files | `/draft`, `/implement` | Scope says “none”. |
-| The labels a change needs, such as those that keep it for a local plan | `/draft` | Applies no label. |
+| The full local suite that verifies an implementation | `/code` | Says the suite did not run and which checks ran instead. |
+| Where to record a blocker when a decision must wait | `/code` | Records it in the thread. |
+| The glossary | `/define`, `/docs` | Explains each term where it uses it. |
+| The security policy | `/define` | Asks before filing a vulnerability. |
+| The conflict files | `/define`, `/code` | Scope says “none”. |
+| The labels a change needs, such as those that keep it for a local plan | `/define` | Applies no label. |
 | The comment rules | `/comments` | Uses its own rules alone. |
 | The testing policy: which boundaries tests drive, and which unit tests may stay | `/tests` | Keeps a unit test only where no public boundary reaches the behaviour, and says it assumed so. |
 | The names another file must match, such as tests a macro pairs with fixtures | `/tests` | Finds them by search and lists what it assumed. |
@@ -50,8 +65,9 @@ most: without them every `/merge` stops to ask.
 | The promises the design makes, as a numbered page or the docs that state intent | `/design` | Checks a change against the docs it can find, and says it checked against prose. |
 | The map for a design review: the repositories, the areas with their paths and finding prefixes, and where reviews live | `/design` | Proposes a map and asks the maintainer to correct it before planning. |
 
-A quality skill's wrapper can hold the last six in its own "This repository"
-section, so `AGENTS.md` need not; see [Writing a skill](#writing-a-skill).
+A repository can instead hold the last six in a "This repository" section of
+its quality skill's wrapper, so `AGENTS.md` need not; see
+[Writing a skill](#writing-a-skill).
 
 ### Use Merge Changes in Delta
 
@@ -91,12 +107,12 @@ Run `npx skills update` later to pick up changes.
 
 ## Using them
 
-Use `/draft` to draft or revise an issue, `/implement <issue>` to work on
+Use `/define` to draft or revise an issue, `/code <issue>` to work on
 one, and `/merge` to submit the result. Use `/release emery` or
 `/release omnia` to release the corresponding pair. The release skill publishes packages, so it never starts by itself.
 
 The quality skills, `comments`, `tests`, `docs` and `design`, load by
-themselves when an agent writes, and `/implement` tells the agent to load
+themselves when an agent writes, and `/code` tells the agent to load
 them. Ask for an audit by name, about once a month: `/comments audit`,
 `/tests audit unit`, `/tests audit names`, `/docs audit update`,
 `/docs audit review` or `/design audit crate`. With no path, an audit covers
@@ -136,22 +152,26 @@ A quality skill keeps one topic, such as comments or tests, to one numbered rule
 - **Improving a rule.** A rule broken in code written since the last audit is one that write mode failed to teach. Reword it, give it an example, or turn it into a lint in the repository.
 - **Trial tasks.** Each task in `evals.md` gives a starting state, the request, and statements a reader can check in the result. At least one task's right result is to change nothing. A pull request that changes the method records a run of each.
 
-A repository adopts a quality skill with a wrapper that also carries what the skill needs to know about it:
+A repository adopts a quality skill with toolkit's checked-in wrapper, as
+under [Use the checked-in wrappers](#use-the-checked-in-wrappers). Where the
+skill needs to know something its `AGENTS.md` does not say, the wrapper gains
+a section for it:
 
 ```markdown
 ---
 name: comments
 description: >-
-  Rules for Rust comments in this repository. Use when adding or changing
-  Rust code that carries comments or docs. Run its audit only when the
-  maintainer asks for /comments audit.
+  Rules for Rust comments and rustdoc in this repository. Use when adding or
+  changing Rust code that carries comments or docs. Run its audit only when
+  the maintainer asks for it by name, as in /comments audit.
 ---
 
 # Comments
 
 Read the [Augentic comments runbook](https://raw.githubusercontent.com/augentic/toolkit/main/skills/comments/SKILL.md)
-and the files it links, from the same folder. If you cannot read it while
-writing, say so and follow this repository's rules alone. An audit stops.
+and each file it sends you to, from the same folder. If you cannot read
+them while writing, say so and follow this repository's rules alone. An
+audit stops and reports why.
 
 ## This repository
 

@@ -26,10 +26,10 @@ separate maintainer authorization. Leave unrelated checkout edits out; ask if
 you cannot distinguish them from the thread's work. Approval and merge remain
 maintainer actions. Never enable auto-merge.
 
-When taking work from `/implement`, read its latest **Handoff to /merge**
+When taking work from `/code`, read its latest **Handoff to /merge**
 block in the implementation thread: this thread, or the parent of a Merge
-subthread. If the work came from `/implement` and no block can be found, ask
-rather than reconstructing one. Work that never went through `/implement` has
+subthread. If the work came from `/code` and no block can be found, ask
+rather than reconstructing one. Work that never went through `/code` has
 no handoff: report only the checks this thread actually ran. Stop before
 committing or pushing for a failure caused by the change or within its
 approved scope, an unmet in-scope **Accepted when** item, or an unmet
@@ -215,7 +215,7 @@ final report.
    which shows only how the conflicts were resolved, and with
    `git diff "refs/remotes/origin/$base...$candidate"`, the whole PR against
    its base. The full local suite (such as `make ci`) belongs to
-   `/implement`; report its handoff results rather than rerunning it. Unless the
+   `/code`; report its handoff results rather than rerunning it. Unless the
    repository requires a separate local submission check, run no local suite to
    publish. Use GitHub's checks on the published head to determine whether the
    PR is green.
@@ -269,7 +269,7 @@ summaries, flag its **PR Summary** setting instead of repeatedly removing them.
 2. **Existing PR:** the push itself updates the PR. Do not run `gh pr create`,
    retarget it, or change its draft status. **New PR only:** open it ready for review.
    Include the summary and the checks actually run. For a backport identify the release
-   line and source PR or commit. For issue-backed work, as after `/implement`,
+   line and source PR or commit. For issue-backed work, as after `/code`,
    include the implementation thread link, evidence for the
    **Accepted when** items this PR owns, and any drift. Title it as in
    [Write titles](#write-titles). Use `Closes #<n>` for
