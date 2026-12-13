@@ -1,5 +1,5 @@
 ---
-name: draft
+name: define
 description: >-
   Draft or revise an issue the maintainer can read in about a minute. Use to
   file a new GitHub issue or follow-up, or to update an existing issue after
@@ -226,9 +226,9 @@ A new issue gets an issue type, the labels its repository calls for, its parent 
 
    Read back the type, labels and status with `gh issue view "$url" --json issueType,labels,projectItems`, and the links with the issue's `parent`, `blockedBy` and `blocking` fields in GraphQL. Rerun the Todo query to confirm the position.
 
-Post only when the maintainer asked you to file or update the issue, directly or through a skill such as `/implement`. Otherwise show the draft and stop.
+Post only when the maintainer asked you to file or update the issue, directly or through a skill such as `/code`. Otherwise show the draft and stop.
 
-The cold-reader check uses a fresh, read-only subagent. Asking to file or update an issue with this skill, directly or through a skill such as `/implement`, is the maintainer's request for that subagent. Where subagents are unavailable, say the check couldn't run and ask the maintainer whether to post without it. Give it the title and the visible part, everything above `<details>`, and the glossary if AGENTS.md names one, with this prompt:
+The cold-reader check uses a fresh, read-only subagent. Asking to file or update an issue with this skill, directly or through a skill such as `/code`, is the maintainer's request for that subagent. Where subagents are unavailable, say the check couldn't run and ask the maintainer whether to post without it. Give it the title and the visible part, everything above `<details>`, and the glossary if AGENTS.md names one, with this prompt:
 
 > Read only the issue below and the glossary. Do not open other files or search code. In three sentences, say what the problem is, why it happens and what the fix is. Then list every word, name or issue reference you could not understand.
 

@@ -1,15 +1,15 @@
 ---
-name: implement
+name: code
 description: >-
-  Take one GitHub issue from code review through an agreed plan to a verified
-  local change ready for /merge. Use when the maintainer invokes /implement
-  with an issue number, owner/repo#number, or issue URL.
+  Review one GitHub issue against the code, agree a plan with the maintainer,
+  then code and verify the change ready for /merge. Use when the maintainer
+  invokes /code with an issue number, owner/repo#number, or issue URL.
 disable-model-invocation: true
 ---
 
 # Implement an issue
 
-`/implement <issue>` starts a local planning session with the maintainer.
+`/code <issue>` starts a local planning session with the maintainer.
 If no GitHub issue reference is supplied, ask for one before starting.
 Review the issue, question whether it is worth doing, and present a plan with
 the issue changes it needs. **Wait for approval of that plan before editing
@@ -66,7 +66,7 @@ issue is edited once and only after they agree:
   reason. The plan assumes the recommendations, and approving it accepts them.
 - **Issue changes.** What the issue needs before it can stand as the plan's
   reference: stale facts corrected, agreed decisions folded in, and acceptance
-  criteria made testable. Prepare them with [`/draft`](../draft/SKILL.md) but
+  criteria made testable. Prepare them with [`/define`](../define/SKILL.md) but
   do not post yet. Show what changes, or say the issue stands as written.
 - **Steps.** For each, the behaviour to change, the affected files or crates,
   and the test or other observable result that proves it. Cover every
@@ -85,7 +85,7 @@ landing.
 
 ## 3. Update the issue
 
-On approval, post the agreed issue changes with `/draft` before coding. A
+On approval, post the agreed issue changes with `/define` before coding. A
 normal invocation includes this edit. Honour a narrower request such as
 “review only” without writing to GitHub.
 Re-read the body before editing so you don't overwrite a collaborator's changes.
@@ -135,7 +135,7 @@ any file:
 
 ```sh
 set -e
-tmp_index="${TMPDIR:-/tmp}/implement-index.$$"
+tmp_index="${TMPDIR:-/tmp}/code-index.$$"
 cp "$(git rev-parse --git-path index)" "$tmp_index"
 GIT_INDEX_FILE="$tmp_index" git add -A
 GIT_INDEX_FILE="$tmp_index" git write-tree
