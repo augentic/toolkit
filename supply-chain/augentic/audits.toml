@@ -757,6 +757,14 @@ start = "2025-02-20"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
 
+[[trusted.cranelift-assembler-x64]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
+
 [[trusted.cranelift-assembler-x64-meta]]
 criteria = "safe-to-deploy"
 user-id = 73222
@@ -777,6 +785,14 @@ user-id = 73222
 start = "2025-02-20"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
+
+[[trusted.cranelift-assembler-x64-meta]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
 
 [[trusted.cranelift-bforest]]
 criteria = "safe-to-deploy"
@@ -799,6 +815,14 @@ start = "2021-10-29"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
 
+[[trusted.cranelift-bforest]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
+
 [[trusted.cranelift-bitset]]
 criteria = "safe-to-deploy"
 user-id = 73222
@@ -819,6 +843,14 @@ user-id = 73222
 start = "2024-07-22"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
+
+[[trusted.cranelift-bitset]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
 
 [[trusted.cranelift-codegen]]
 criteria = "safe-to-deploy"
@@ -841,6 +873,14 @@ start = "2021-10-29"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
 
+[[trusted.cranelift-codegen]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
+
 [[trusted.cranelift-codegen-meta]]
 criteria = "safe-to-deploy"
 user-id = 73222
@@ -861,6 +901,14 @@ user-id = 73222
 start = "2021-10-29"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
+
+[[trusted.cranelift-codegen-meta]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
 
 [[trusted.cranelift-codegen-shared]]
 criteria = "safe-to-deploy"
@@ -883,6 +931,14 @@ start = "2021-10-29"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
 
+[[trusted.cranelift-codegen-shared]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
+
 [[trusted.cranelift-control]]
 criteria = "safe-to-deploy"
 user-id = 73222
@@ -903,6 +959,14 @@ user-id = 73222
 start = "2023-05-22"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
+
+[[trusted.cranelift-control]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
 
 [[trusted.cranelift-entity]]
 criteria = "safe-to-deploy"
@@ -925,6 +989,14 @@ start = "2021-10-29"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
 
+[[trusted.cranelift-entity]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
+
 [[trusted.cranelift-frontend]]
 criteria = "safe-to-deploy"
 user-id = 73222
@@ -945,6 +1017,14 @@ user-id = 73222
 start = "2021-10-29"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
+
+[[trusted.cranelift-frontend]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
 
 [[trusted.cranelift-isle]]
 criteria = "safe-to-deploy"
@@ -967,6 +1047,14 @@ start = "2021-12-13"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
 
+[[trusted.cranelift-isle]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
+
 [[trusted.cranelift-native]]
 criteria = "safe-to-deploy"
 user-id = 73222
@@ -988,6 +1076,14 @@ start = "2021-10-29"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
 
+[[trusted.cranelift-native]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
+
 [[trusted.cranelift-srcgen]]
 criteria = "safe-to-deploy"
 user-id = 73222
@@ -1008,6 +1104,14 @@ user-id = 73222
 start = "2025-04-21"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
+
+[[trusted.cranelift-srcgen]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
 
 [[trusted.derive_more]]
 criteria = "safe-to-deploy"
@@ -2304,6 +2408,14 @@ start = "2024-09-20"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
 
+[[trusted.pulley-interpreter]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
+
 [[trusted.pulley-macros]]
 criteria = "safe-to-deploy"
 user-id = 73222
@@ -2324,6 +2436,14 @@ user-id = 73222
 start = "2025-06-20"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
+
+[[trusted.pulley-macros]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
 
 [[trusted.quote]]
 criteria = "safe-to-deploy"
@@ -3844,6 +3964,14 @@ start = "2021-10-29"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
 
+[[trusted.wasmtime]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
+
 [[trusted.wasmtime-environ]]
 criteria = "safe-to-deploy"
 user-id = 73222
@@ -3864,6 +3992,14 @@ user-id = 73222
 start = "2021-10-29"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
+
+[[trusted.wasmtime-environ]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
 
 [[trusted.wasmtime-internal-component-macro]]
 criteria = "safe-to-deploy"
@@ -3886,6 +4022,14 @@ start = "2025-07-22"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
 
+[[trusted.wasmtime-internal-component-macro]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
+
 [[trusted.wasmtime-internal-component-util]]
 criteria = "safe-to-deploy"
 user-id = 73222
@@ -3906,6 +4050,22 @@ user-id = 73222
 start = "2025-07-22"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
+
+[[trusted.wasmtime-internal-component-util]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
+
+[[trusted.wasmtime-internal-core]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-02-24"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
 
 [[trusted.wasmtime-internal-cranelift]]
 criteria = "safe-to-deploy"
@@ -3928,6 +4088,14 @@ start = "2025-08-20"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
 
+[[trusted.wasmtime-internal-cranelift]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
+
 [[trusted.wasmtime-internal-fiber]]
 criteria = "safe-to-deploy"
 user-id = 73222
@@ -3948,6 +4116,14 @@ user-id = 73222
 start = "2025-07-22"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
+
+[[trusted.wasmtime-internal-fiber]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
 
 [[trusted.wasmtime-internal-jit-debug]]
 criteria = "safe-to-deploy"
@@ -3970,6 +4146,14 @@ start = "2025-07-22"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
 
+[[trusted.wasmtime-internal-jit-debug]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
+
 [[trusted.wasmtime-internal-jit-icache-coherence]]
 criteria = "safe-to-deploy"
 user-id = 73222
@@ -3990,6 +4174,14 @@ user-id = 73222
 start = "2025-07-22"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
+
+[[trusted.wasmtime-internal-jit-icache-coherence]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
 
 [[trusted.wasmtime-internal-math]]
 criteria = "safe-to-deploy"
@@ -4054,6 +4246,14 @@ start = "2025-07-22"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
 
+[[trusted.wasmtime-internal-unwinder]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
+
 [[trusted.wasmtime-internal-versioned-export-macros]]
 criteria = "safe-to-deploy"
 user-id = 73222
@@ -4074,6 +4274,14 @@ user-id = 73222
 start = "2025-07-22"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
+
+[[trusted.wasmtime-internal-versioned-export-macros]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
 
 [[trusted.wasmtime-internal-winch]]
 criteria = "safe-to-deploy"
@@ -4117,6 +4325,14 @@ start = "2025-07-22"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
 
+[[trusted.wasmtime-internal-wit-bindgen]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
+
 [[trusted.wasmtime-wasi]]
 criteria = "safe-to-deploy"
 user-id = 73222
@@ -4137,6 +4353,14 @@ user-id = 73222
 start = "2021-10-29"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
+
+[[trusted.wasmtime-wasi]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
 
 [[trusted.wasmtime-wasi-http]]
 criteria = "safe-to-deploy"
@@ -4159,6 +4383,14 @@ start = "2023-05-22"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
 
+[[trusted.wasmtime-wasi-http]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
+
 [[trusted.wasmtime-wasi-io]]
 criteria = "safe-to-deploy"
 user-id = 73222
@@ -4179,6 +4411,14 @@ user-id = 73222
 start = "2025-02-20"
 end = "2026-11-27"
 aggregated-from = "https://raw.githubusercontent.com/augentic/toolkit/main/supply-chain/audits.toml"
+
+[[trusted.wasmtime-wasi-io]]
+criteria = "safe-to-deploy"
+trusted-publisher = "github:bytecodealliance/wasmtime"
+start = "2026-01-07"
+end = "2027-12-05"
+notes = "Published from the bytecodealliance/wasmtime release workflow; omnia#466 moves this into the shared list."
+aggregated-from = "https://raw.githubusercontent.com/augentic/omnia/main/supply-chain/audits.toml"
 
 [[trusted.web-sys]]
 criteria = "safe-to-deploy"
