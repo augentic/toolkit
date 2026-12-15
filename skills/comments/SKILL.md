@@ -30,6 +30,9 @@ Cite a rule by its number, as in "rule 3".
 
 Never start an audit yourself. An audit edits comments the current change
 does not own, so only the maintainer decides when one runs.
+If the audit command includes arguments, stop and explain that
+`/comments audit` now covers the whole repository. Never widen a request
+silently.
 
 ## Write
 

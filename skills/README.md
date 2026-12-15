@@ -116,7 +116,9 @@ themselves when an agent writes, and `/code` tells the agent to load
 them. About once a month, ask for `/comments audit`, `/tests audit`,
 `/docs audit` or `/design audit`. Each reviews the whole repository,
 including unchanged files, and presents one proposal for approval before
-editing.
+editing. Older wrappers may still suggest a pass, path or flag. The
+runbook stops and explains the current command rather than widening the
+request.
 
 Use `/design review` separately, at most once a quarter. It produces a
 cross-repository review document, not code changes.

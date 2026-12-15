@@ -32,13 +32,15 @@ Cite a rule by its number, as in "rule 4".
 
 Never start an audit yourself. An audit moves and deletes tests the
 current change does not own, so only the maintainer decides when one runs.
+If the audit command includes arguments, stop and explain that `/tests audit`
+now covers the whole suite. Never turn a naming request into a removal plan.
 
 ## Write
 
 1. **Scope.** The tests your change adds or touches. Leave every other test
    as it is, even one that breaks a rule: a tidy mixed into a change hides
-   the change from its reviewer. Note the breach in your report instead,
-   for the next audit.
+   the change from its reviewer. Report the breach instead. The audit
+   addresses coverage, not standalone renames.
 2. **Choose the boundary.** Find where the repository tests this kind of
    behaviour, and the existing test that walks the nearest flow. Extend it
    if it can carry the assertion (rule 4). Reach for a unit test only where

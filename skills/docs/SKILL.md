@@ -31,6 +31,8 @@ Cite a rule by its number, as in "rule 2".
 
 Never start an audit yourself. An audit edits and moves pages the current
 change does not own, so only the maintainer decides when one runs.
+If the audit command includes arguments, stop and explain that `/docs audit`
+now covers all pages. Never widen a request silently.
 
 ## Write
 

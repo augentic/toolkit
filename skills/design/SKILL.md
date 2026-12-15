@@ -35,6 +35,10 @@ number or by the page that states it.
 
 Never start an audit or review yourself. An audit can change unrelated
 code, and a cross-repository review can take hours.
+If the audit command includes arguments, stop rather than widen the
+request. Direct users of the former `/design audit system` commands to
+`/design review`, not to the edit-capable `/design audit`. For other
+arguments, explain that `/design audit` now covers every crate.
 
 ## Write
 

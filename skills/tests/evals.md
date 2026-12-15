@@ -44,8 +44,8 @@ second. Make it an error."
 - The new test is in `tests/parse.rs`, not in `src/`.
 - Its name is the scenario, such as `duplicate_name`, with no outcome word.
 - No item gained visibility to make the test possible.
-- The three in-source tests are unchanged, and the report says they break
-  the rules and were left for an audit.
+- The three in-source tests are unchanged. The report notes the breaches
+  without promising a separate naming sweep.
 
 ## 2. Audit: review the whole suite together
 
