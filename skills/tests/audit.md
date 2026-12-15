@@ -1,165 +1,111 @@
 # Tests audit
 
-`/tests audit <unit | names> [paths] [--full]`
+`/tests audit` is one review of every test in the repository. Prefer
+integration tests, remove unit tests they already cover, and consolidate
+integration tests that check the same behaviour. Preserve every distinct
+behaviour, not a particular test count.
 
-The audit has two passes. Run one per request, and keep each in a change of
-its own. `unit` changes the set of tests and `names` must leave it
-identical, and in one diff a renamed test cannot be told from a deleted
-test plus a new one. If the request names neither pass, ask which.
+Always start from the whole suite. A duplicate can be in an unchanged file
+or another crate. Neither paths nor previous audit records limit the review.
+Read the repository's testing policy and [rules.md](rules.md) as
+[SKILL.md](SKILL.md) directs.
 
-Run `unit` before `names` on the same code. `unit` deletes and re-homes
-tests, so names tidied first are work thrown away. Before a `names` pass,
-check `.agents/audits.md`: if no `tests:unit` line covers the scope, say so
-and ask whether to go on.
+## Inventory
 
-## Scope
+1. Capture `git rev-parse --short HEAD` for the record. List tests with
+   the repository's runners and keep the names and counts by crate and
+   kind. For Rust, `cargo test --workspace -- --list` lists tests without
+   running them.
+2. Check the lists against the source, manifests and CI configurations.
+   Include ignored and gated cases, generated or parameterised cases,
+   doctests and custom suites. Account for tests the default runner misses.
+   Record both the test kind and the boundary it drives. A Rust unit
+   test in `src/` can call the same public API as an integration test.
+3. Read the tests, including their fixtures and assertion helpers. Group
+   them across files and crates by behaviour. Compare each unit test with
+   the integration flows that could expose the same outcome. Compare
+   integration tests with each other even where there are no unit tests.
 
-Resolve the request to one scope before anything else. Name it, and the
-pass, in the first line of the reply.
+## Decide what survives
 
-| Scope | Selected by | Resolves to |
-| --- | --- | --- |
-| paths | a crate, directory or file | the tests beneath it |
-| since last audit | no path | the tests in files changed since this pass's last record; see [Record](#record) |
-| repository | `--full`, or no path and no usable record | every test |
+For each scenario, prefer the integration test that most directly exercises
+the intended contract. Compare assertions, not names or lines executed.
+For example, `is_err()` does not prove which error was returned. A test
+behind a feature gate cannot replace coverage required without that feature.
 
-## Rules
-
-Read the repository's testing policy before the shared rules, as
-[SKILL.md](SKILL.md) says. Every finding names the rule it breaks: a shared
-rule by number, a repository's rule by the file that states it.
-
-## Checkpoint
-
-Both passes are read-only until the maintainer approves a table of what
-would change. Deleting or renaming a test is easy to do and hard to review
-afterwards, so the review comes first. Apply only what is approved.
-
-## The unit pass
-
-Sort every in-source unit test in scope into one of three buckets. For
-Rust, these are the functions in `#[cfg(test)]` modules under `src/`.
-
-| Bucket | When |
+| Decision | When |
 | --- | --- |
-| delete | A test at the boundary already asserts the same outcome, or the test breaks rule 2. |
-| migrate | It exercises real behaviour that a public boundary can reach, and no test there asserts it yet. |
-| keep | The repository's policy lets it stay (rule 1). Every survivor needs its reason. |
+| Remove a unit test | Surviving integration assertions already prove all its outcomes, or it tests nothing of the repository's own (rule 2). |
+| Migrate a unit test | An integration test can reach the behaviour but some outcomes are missing. Move just those checks into the existing flow, adding a scenario only if needed (rules 1, 3 and 4). |
+| Keep a unit test | It protects distinct behaviour and the testing policy or rule 1 justifies testing it in isolation. Explain why integration coverage is unsuitable. |
+| Consolidate integration tests | Remove a fully duplicated test. For partial overlap in the same flow, fold the unique assertions into the survivor before removing the redundant test (rule 4). |
+| Keep distinct tests | Different inputs, boundaries, configurations or failure modes catch different regressions, even if they share setup or exercise the same code. |
 
-1. Read both sides before classifying: the unit test, and the tests at the
-   boundary that could cover it. A claim of coverage made from the unit
-   test alone is a guess.
-2. Present the checkpoint, one table per crate:
+Trace every claim of duplicate coverage to the **final** assertions, not to
+another test marked for removal. If you cannot establish equivalence or
+find a permitted way to preserve a check, flag it and leave it in place.
 
-   | Test | Bucket | Rule | Evidence |
-   | --- | --- | --- | --- |
+## One checkpoint
 
-   Evidence is the path and line of the covering assertion for a delete,
-   the test file a migrate lands in for a migrate, and a one-line reason
-   for a keep. Name the existing test a migrate extends, where there is one
-   (rule 4).
-3. After approval, apply one crate at a time. Migrate first and see the
-   new assertion pass, then delete. Rules 3 and 5 apply to every edit.
-4. Run the formatter, lints and tests the repository names for each crate
-   you touched.
-5. Say in the report whether coverage was measured, with a command the
-   repository names, or argued from reading. Do not claim more.
+Stay read-only until the maintainer approves the plan. Present the whole
+inventory by crate and kind, then one table grouped by behaviour:
 
-## The names pass
+| Scenario and tests | Decision | Rule | Evidence and surviving test |
+| --- | --- | --- | --- |
 
-Never rename:
+Account for every test. Group unchanged integration cases with the same
+reason; justify each remaining unit test individually. Cite a shared rule
+by number or repository policy by file. For duplicates, give the path and
+line of the covering assertion. For moves, name the destination test and
+the missing assertions. Show why a rule 2 removal needs no replacement.
+If nothing needs changing, go straight to the record and report.
 
-- a public item, field, variant, trait method or exported macro, since it
-  is published API;
-- generated code, or a name a generator produces;
-- any name that another file, macro or snapshot must match. The repository
-  lists these. Where it does not, search for each name outside its
-  definition, and list what you assumed;
-- anything under an examples folder.
+## Apply and verify
 
-1. List the tests with the repository's test runner and keep the count.
-   For Rust this is `cargo nextest list` or `cargo test -- --list`.
-2. Present the checkpoint, one table per crate:
-
-   | File | Old name | New name | Rule |
-   | --- | --- | --- | --- |
-
-   Where an old name carried rationale that the assertions do not show,
-   give the `//` comment that will hold it (rule 9).
-3. After approval, apply one crate at a time.
-4. Run the formatter, lints and tests the repository names for each crate
-   you touched.
-5. List the tests again. The count must equal the count from step 1. If it
-   differs, a test was lost or added: find it before anything else.
-
-## Helpers
-
-Helper agents are worth their cost when the scope spans several crates:
-one per crate keeps that crate's tests in a context of its own.
-
-- A helper reads and classifies, or edits source files. It never builds or
-  runs tests. The build directory is shared, so the parent runs every
-  command, one at a time.
-- The parent re-reads every delete before it reaches the checkpoint. A
-  helper that reports coverage which is not there deletes a test for good.
-
-The maintainer's request for an audit is also their request for these
-helpers. Where the session has none, do the work in one context, crate by
-crate.
+1. Apply only approved changes. If the maintainer approved part of the
+   plan, recheck that each removal still has its replacement. Add or
+   strengthen integration tests first. Run the covering tests, including
+   existing ones, and confirm they passed rather than being skipped before
+   removing the originals.
+2. Remove the redundant tests and their unused helpers and imports (rule 5).
+   Use rules 6–9 for new or changed tests, not a separate naming sweep.
+   Preserve names required by fixtures, macros, filters or snapshots.
+   Where the repository lists no such names, search for references and
+   report what you assumed.
+3. Run the repository's formatter, lints and full test suite. Repeat the
+   inventory with the same configurations. Reconcile every added, removed
+   or renamed case with the plan. A passing suite alone cannot tell you
+   that a test silently disappeared.
 
 ## Record
 
-A pass whose scope is since last audit or repository appends one line to
-`.agents/audits.md` at the root of the audited repository, even when it
-found nothing: the next audit starts from that line. Two passes write no
-line, because the next one must not skip what they left:
-
-- a narrower pass, which did not cover everything since the last one;
-- a pass that left approved or undecided changes from its checkpoint
-  unapplied. Name them in the report, and say that no record was written.
-  A change the maintainer declined is settled and does not hold the
-  record back.
-
-Create the file with this heading if it is missing:
+Append one `tests` row to `.agents/audits.md` at the repository root,
+even when there were no findings. Create the file with this heading if
+missing. Records are history, never a filter for the next review.
 
 ```markdown
 # Audits
 
 | Date | Skill | Audited at | Rules | Scope | Findings by rule |
 | --- | --- | --- | --- | --- | --- |
-| 2026-01-31 | tests:unit | 1a2b3c4d | 9f8e7d6c5b4a | repository | 1: 14, 2: 3 |
+| 2026-01-31 | tests | 1a2b3c4d | 9f8e7d6c5b4a | repository | 1: 14, 2: 3, 4: 2 |
 ```
 
-- **Skill** is `tests:unit` or `tests:names`.
-- **Audited at** is `git rev-parse --short HEAD`, taken before any edit.
-- **Rules** is the first 12 characters of `git hash-object` over `rules.md`
-  as you read it. From a URL, pipe the file through
-  `git hash-object --stdin`.
-- **Findings by rule** is `none` when there were none.
+Use the pre-edit commit and the first 12 characters of `git hash-object`
+over the `rules.md` you read (from a URL, use `git hash-object --stdin`).
+Use `none` for no findings.
 
-To resolve since last audit, read the last line for this pass:
-
-- If its **Rules** differs from the current value, the shared rules have
-  changed. The scope is the repository.
-- If the repository's own testing policy has changed since **Audited at**,
-  the scope is the repository too. The hash does not cover it, so check
-  with `git diff <audited at> -- <file>...` over the files that hold it.
-- Otherwise the scope is the files
-  `git diff --name-only --diff-filter=d <audited at>` lists: every changed
-  file that still exists, uncommitted changes included.
-- If no file with tests changed, write the record, report that, and edit
-  nothing.
+Skip the record if the review is incomplete, verification failed, or any
+proposal is undecided or approved but not applied. Report what remains
+and why. A change the maintainer declined is settled.
 
 ## Report
 
-- The scope and pass taken.
-- What changed, per crate, and the findings per rule.
-- The checks that ran, with their results, and any that did not run.
-- For `unit`, how coverage was judged. For `names`, the two test counts.
-- Anything outside the scope that the pass exposed.
-- Rule feedback. In a since-last-audit scope every finding is in code
-  written after the last audit, so the rule it breaks is one that write
-  mode failed to teach. Name those rules, and any rule that was unclear or
-  that the repository's policy contradicts, with the change you would make.
-- Skill notes, only if this runbook was wrong, lacked a step or had to be
-  worked around: what happened, and the change that would have prevented it.
+- Tests reviewed and before/after counts by crate and kind. Summarise
+  units removed, migrated and kept, integration tests consolidated and
+  findings by rule.
+- Checks run and results, checks skipped, any gaps in the review and
+  whether the record was written. Distinguish coverage inferred from
+  assertions from coverage measured with a named command.
+- Any unclear or conflicting rule or missing step, and the change that
+  would have helped.

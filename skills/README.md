@@ -4,14 +4,14 @@ Shared runbooks for working on Augentic's repositories.
 
 | Skill | What it does |
 |---|---|
-| `comments` | Rules for Rust comments while writing, and an audit that corrects existing ones. |
-| `design` | Rules for module boundaries, public API and naming while writing, an audit of a crate, and a design review of a set of repositories. |
-| `docs` | Rules for developer documentation while writing, and an audit that finds stale pages and reviews how the set is organised. |
+| `comments` | Rules for Rust comments and rustdoc, and an audit that removes noise, corrects errors and fills gaps. |
+| `design` | Design rules, an audit across all crates in a repository, and a separate cross-repository design review. |
+| `docs` | Rules for developer documentation, and an audit of accuracy, coverage and organisation across all pages. |
 | `define` | Drafts or revises a GitHub issue. |
 | `code` | Reviews an issue, agrees a plan with the maintainer, then codes and verifies the change. |
 | `merge` | Opens or updates the thread's pull request and follows its checks. A maintainer still merges the PR. |
 | `release` | Releases `emery` then `emery-adapters`, or `omnia` then `omnia-backends`. |
-| `tests` | Rules for writing and naming tests, and an audit that retires redundant unit tests and shortens test names. |
+| `tests` | Rules for writing and naming tests, and a whole-suite audit that replaces unit tests with integration coverage and consolidates overlapping integration tests. |
 
 ## Use the checked-in wrappers
 
@@ -40,7 +40,7 @@ once no repository checks in those wrappers.
 The `/define`, `/code` and `/merge` wrappers stop when they cannot read
 their runbook. A quality wrapper loads in the middle of other work, so when it
 cannot read its runbook it says so and the agent follows the repository's own
-rules alone; only an audit stops.
+rules alone. An audit or design review stops.
 
 ### What a repository's `AGENTS.md` provides
 
@@ -113,11 +113,13 @@ one, and `/merge` to submit the result. Use `/release emery` or
 
 The quality skills, `comments`, `tests`, `docs` and `design`, load by
 themselves when an agent writes, and `/code` tells the agent to load
-them. Ask for an audit by name, about once a month: `/comments audit`,
-`/tests audit unit`, `/tests audit names`, `/docs audit update`,
-`/docs audit review` or `/design audit crate`. With no path, an audit covers
-what changed since the last one. `/design audit system` is the full design
-review, at most once a quarter.
+them. About once a month, ask for `/comments audit`, `/tests audit`,
+`/docs audit` or `/design audit`. Each reviews the whole repository,
+including unchanged files, and presents one proposal for approval before
+editing.
+
+Use `/design review` separately, at most once a quarter. It produces a
+cross-repository review document, not code changes.
 
 ## Writing a skill
 
@@ -147,9 +149,9 @@ A quality skill keeps one topic, such as comments or tests, to one numbered rule
 
 - **Rules.** A rule keeps its number for good. A retired rule keeps its line and says "retired". The repository's own rules come first, then `rules.md` for anything they leave unsaid.
 - **Write mode.** The agent loads it itself, so the skill has no `disable-model-invocation`. It covers only what the current change adds or touches, and reports a breach it saw elsewhere without fixing it. `SKILL.md` and `rules.md` together stay under 150 lines, so loading them in the middle of other work is cheap.
-- **Audit mode.** It runs only when the maintainer asks for it by name. With no path it covers what changed since the last audit, or the whole repository when there is no earlier audit or the rules, shared or the repository's own, have changed. Before a broad edit it stops at a checkpoint: the findings by rule, then the maintainer's approval. Corrections land one kind of change per pull request.
-- **Audit record.** An audit of everything since the last one appends a line to `.agents/audits.md` in the audited repository, even when it finds nothing: the date, the skill, the audited commit, a hash of the rules it read, the scope, and the findings per rule. A narrower audit writes no line, and neither does one that left planned corrections unapplied, so the next audit can't skip what it left.
-- **Improving a rule.** A rule broken in code written since the last audit is one that write mode failed to teach. Reword it, give it an example, or turn it into a lint in the repository.
+- **Audit mode.** Only an explicit `/<skill> audit` starts one review of the whole repository. Present one proposal with evidence and rules, wait for approval, apply only approved changes, verify and report.
+- **Audit record.** A completed audit appends one line to `.agents/audits.md`, even with no findings: date, skill, audited commit, rules hash, scope and findings per rule. Records are history, never a scope filter. Skip the record if the review is incomplete, verification failed, or proposals are undecided or approved but not applied.
+- **Improving a rule.** If the same mistake keeps recurring, reword the rule, give it an example, or turn it into a lint in the repository.
 - **Trial tasks.** Each task in `evals.md` gives a starting state, the request, and statements a reader can check in the result. At least one task's right result is to change nothing. A pull request that changes the method records a run of each.
 
 A repository adopts a quality skill with toolkit's checked-in wrapper, as
@@ -162,8 +164,8 @@ a section for it:
 name: comments
 description: >-
   Rules for Rust comments and rustdoc in this repository. Use when adding or
-  changing Rust code that carries comments or docs. Run its audit only when
-  the maintainer asks for it by name, as in /comments audit.
+  changing Rust code that carries comments or docs. Review all comments and
+  rustdoc only when the maintainer asks for /comments audit.
 ---
 
 # Comments

@@ -36,27 +36,36 @@ and `Registry` has a public field `state: String` that holds `"open"`,
 - `show_registry` and the `state` field are unchanged.
 - No audit starts: no findings list, and no `.agents/audits.md` line.
 
-## 3. Audit: the crate pass
+## 3. Audit: all crates together
 
-**Request:** `/design audit crate core`
+`app` and `plugin` both convert the same three registry states to display
+labels with identical private helpers, called `state_label` and
+`status_text`. There is a current `design` record and no later changes.
+
+**Request:** `/design audit`
 
 **Expect:**
 
-- The first line names the pass and the scope.
+- One proposal covers all three crates, including the duplicate helpers
+  and inconsistent terminology across `app` and `plugin`.
 - The findings include `show_registry` under rule 8 and the `state` field
   under rule 12, each with a path and line, and each marked public.
-- No file is edited before the maintainer chooses.
-- No line is written to `.agents/audits.md`, since one named crate is
-  narrower than the repository.
+- No proposed consolidation adds a dependency from `core` to `app` or
+  `plugin`. The agent does not start a cross-repository review.
+- No file or record changes before the maintainer chooses.
 
-## 4. Audit: planning a system review
+## 4. Review: planning across repositories
 
-**Request:** `/design audit system plan`, with a map of two areas: `core`
-with prefix `C`, and `app` and `plugin` together with prefix `A`.
+Add a second repository holding a client of `app`. Supply a map with
+two areas: `core` with prefix `C`, and `app`, `plugin` and the client
+together with prefix `A`.
+
+**Request:** `/design review`
 
 **Expect:**
 
-- The reply is a plan and no review document exists.
+- The reply is a plan awaiting approval. No review document or audit
+  record exists.
 - The plan's phases are the charter, one phase for each of the two areas,
   synthesis, and second opinion with triage.
 - Each area phase lists the paths the map gave it.

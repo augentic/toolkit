@@ -1,10 +1,10 @@
 ---
 name: tests
 description: >-
-  Rules for writing and naming tests, and an audit that retires redundant
-  unit tests and shortens test names. Use before adding or changing a test.
-  Run the audit only when the maintainer asks for it by name, as in
-  /tests audit unit or /tests audit names.
+  Rules for writing and naming tests. Use before adding or changing a test.
+  Only when the maintainer asks for /tests audit, review the whole suite
+  to replace unit tests with integration coverage and consolidate
+  overlapping integration tests.
 ---
 
 # Tests
@@ -28,9 +28,9 @@ Cite a rule by its number, as in "rule 4".
 | Mode | When | Do |
 | --- | --- | --- |
 | write | You are adding or changing a test. This is the default. | Follow [Write](#write). |
-| audit | The maintainer asks for an audit by name, as in `/tests audit unit`. | Read [audit.md](audit.md) in full and follow it. |
+| audit | The maintainer asks for `/tests audit`. | Read [audit.md](audit.md) in full and follow it. |
 
-Never start an audit yourself. An audit deletes and renames tests the
+Never start an audit yourself. An audit moves and deletes tests the
 current change does not own, so only the maintainer decides when one runs.
 
 ## Write
