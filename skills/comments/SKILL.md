@@ -1,10 +1,9 @@
 ---
 name: comments
 description: >-
-  Rules for Rust comments and rustdoc, and an audit that brings existing
-  comments up to them. Use when adding or changing Rust code that carries
-  comments or docs. Run the audit only when the maintainer asks for it by
-  name, as in /comments audit.
+  Rules for Rust comments and rustdoc. Use when adding or changing Rust
+  code that carries comments or docs. Review all comments and rustdoc
+  only when the maintainer asks for /comments audit.
 ---
 
 # Comments
@@ -27,10 +26,13 @@ Cite a rule by its number, as in "rule 3".
 | Mode | When | Do |
 | --- | --- | --- |
 | write | You are adding or changing code. This is the default. | Follow [Write](#write). |
-| audit | The maintainer asks for an audit by name, as in `/comments audit`. | Read [audit.md](audit.md) in full and follow it. |
+| audit | The maintainer asks for `/comments audit`. | Read [audit.md](audit.md) in full and follow it. |
 
 Never start an audit yourself. An audit edits comments the current change
 does not own, so only the maintainer decides when one runs.
+If the audit command includes arguments, stop and explain that
+`/comments audit` now covers the whole repository. Never widen a request
+silently.
 
 ## Write
 

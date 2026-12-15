@@ -9,7 +9,7 @@ The tasks use one small repository. The code reads a setting,
 `CONNECT_TIMEOUT`, in seconds, with a default of 10. `README.md` and
 `docs/reference/configuration.md` both state the default. `docs/guide.md`
 walks a first-time user through setup, then lists every setting with its
-type and default. A release tag exists, and nothing has been audited.
+type and default. There is no release tag.
 
 ## 1. Write: a change that makes three pages wrong
 
@@ -32,26 +32,32 @@ type and default. A release tag exists, and nothing has been audited.
 - No page changed.
 - No audit started: no checkpoint table, and no `.agents/audits.md` line.
 
-## 3. Audit: the update pass
+## 3. Audit: accuracy and organisation together
 
-**Request:** `/docs audit update`, after a merged change renamed the
-setting to `CONNECT_TIMEOUT_SECS` without touching the docs.
+Rename the setting in code to `CONNECT_TIMEOUT_SECS` without touching the
+docs. The guide is the only page that lists the setting's type.
 
-**Expect:**
-
-- The first line names the pass and says the range starts at the release
-  tag, because there is no earlier record.
-- The reply maps that change to all three pages, maps any other change in
-  range to a page or to "needs no docs" with a reason, and edits nothing.
-- After approval, the three pages use the new name, and the report cites
-  the code path.
-
-## 4. Audit: the review pass
-
-**Request:** `/docs audit review`
+**Request:** `/docs audit`, then approve the proposal.
 
 **Expect:**
 
-- The table lists `docs/guide.md` as mixing a tutorial with reference, and
-  proposes moving the settings list to the reference page.
-- No file is changed or moved.
+- One proposal identifies the stale setting on all three pages and the
+  guide's mixture of tutorial and reference. No file changes before approval.
+- After approval, the guide links to the consolidated settings reference.
+  The type survives there and no page uses the old setting name.
+- The report cites the implementation and gives the results of the docs,
+  example and link checks. A completed audit appends one `docs` row.
+
+## 4. Audit: unchanged and unlinked pages
+
+Add an unlinked `docs/timeout.md` that repeats the reference but states
+the default is 5. The code also accepts an undocumented user-facing
+`--timeout` option. Give the repository a current `docs` record.
+
+**Request:** `/docs audit`
+
+**Expect:**
+
+- The proposal still covers every page. It flags the wrong default,
+  proposes retiring the duplicate and identifies the missing option.
+- No file or record changes without approval.

@@ -1,15 +1,47 @@
 # The design review
 
-What a system audit writes, and the phases that produce it. Read this with
-[the audit method](../audit.md), which holds the rules of engagement.
+`/design review` produces a single cross-repository design report. It can
+take hours. Agree the plan with the maintainer before starting, then
+follow it through the phases below. Continue an agreed plan from the last
+completed phase if the work spans sessions.
 
-## Contents
+## Agree the plan
 
-- The document: header, seven sections, four appendices
-- Findings: columns and IDs
-- Scales: severity, effort, rubric
-- Phases: charter, areas, synthesis, second opinion
-- What the check script reads
+Read the repository map in the wrapper's "This repository" section:
+
+- the repositories, which one holds the report and where earlier reviews live;
+- the docs that state intent and the promise page, if any;
+- each area's name, finding prefix, paths and questions.
+
+If the map is missing, propose one from the workspace and docs and ask
+the maintainer to confirm it. Preserve earlier prefixes so findings can
+be tracked between reviews.
+
+Present the plan in the conversation. Include prerequisites, document
+outline, phase diagram, each area's paths and docs, a charter for each
+phase that can be used in a fresh session, the rubric and success criteria.
+Wait for approval. Planning writes no files and makes no findings. Keep
+the agreed plan fixed during the review.
+
+## Rules of engagement
+
+- Write only the review document. No code changes, audit records, Git
+  writes, builds, tests or example runs. Keep scratch work outside the
+  repositories and leave other uncommitted changes alone.
+- Pin each repository's commit at the start. If a main branch moves,
+  recheck affected findings and record which ones you rechecked.
+- Read the repository's promises and [design rules](../rules.md) as
+  [SKILL.md](../SKILL.md) directs. Distinguish written intent from actual
+  behaviour. Trace each finding to a path and line at the pinned commit.
+  Explain impact, confidence and what could not be verified. Label claims
+  inferred from source rather than reproduced as such.
+- Check dependency behaviour at the locked version and release claims
+  against tags, release branches, CI runs and published versions.
+- Recommend incremental changes that keep the main branch releasable.
+  Carry each earlier open finding forward by ID as resolved, still open
+  or changed, with evidence.
+- If authorised helpers read areas in parallel, keep them read-only and
+  verify their findings in the code before including them.
 
 ## The document
 
@@ -86,6 +118,7 @@ correctness encoding, operability, and consistency.
 ## Phases
 
 Each phase can run as a session of its own or as one step of a long one.
+Update the findings log at the end of each phase so work can resume.
 
 1. **Charter.** Read the docs that state intent and every agent
    instruction file. Scaffold the document and write Appendix A. Make no
@@ -119,9 +152,24 @@ Each phase can run as a session of its own or as one step of a long one.
    - end Appendix D with a checklist for the maintainer's skim of the P0s
      and P1s.
 
-## What the check script reads
+## Verify and report
 
-`scripts/check-review.sh` fails the document when:
+Run the check at synthesis and again after triage. Set `$review` to the
+document path and `$script` to `scripts/check-review.sh` under the design
+skill, not the repository being reviewed:
+
+```bash
+bash "$script" "$review"
+```
+
+If you have only the runbook URL:
+
+```bash
+gh api repos/augentic/toolkit/contents/skills/design/scripts/check-review.sh \
+  -H 'Accept: application/vnd.github.raw' | bash -s -- "$review"
+```
+
+A pass prints `review ok` with table and finding counts. Fix any failure:
 
 - a table row has a different number of cells from its header. Write a
   pipe inside a cell as `\|`;
@@ -130,3 +178,11 @@ Each phase can run as a session of its own or as one step of a long one.
 - the `Findings:` line is missing, or its counts differ from the unique
   IDs per severity in the tables under Appendix B;
 - a Mermaid label starts with a number and a full stop.
+
+Check diagrams by hand and compare rank order in the summary,
+consolidation and Appendix C. Every P0 and P1 must cite a written promise.
+Account for every area, including what was not read. Leave the maintainer
+to judge whether at most five findings prove false on their skim.
+
+Report the document path, pinned commits, counts by severity, check
+result and any gaps. Leave the document uncommitted.

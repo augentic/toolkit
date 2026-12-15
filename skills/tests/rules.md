@@ -16,10 +16,11 @@ by its number.
 3. Never widen an item's visibility, hide it from the docs, or add a
    test-only hook to reach internals from a test. A test that needs one is
    a unit test in an integration test's place: drive the real boundary.
-4. Extend an existing test before adding one. Fold a new assertion into the
-   test or scenario that already walks that flow, and add a new one only
-   when none can carry it. One flow with several assertions is cheaper to
-   run and to read than one test per call.
+4. Assert each outcome once per scenario at the boundary that owns it.
+   Extend the integration test that already walks that flow, and add a new
+   one only when none can carry the assertion. One flow with several
+   assertions is cheaper to run and to read than one test per call.
+   Different scenarios can exercise the same lines and catch different bugs.
 5. When a test goes, the helpers and imports that only it used go too.
 6. Name a test for its scenario, never its outcome. Drop `reject_…`,
    `…_refused`, `…_fails`, `…_succeeds`, `…_matches_…` and `…_is_…`: the

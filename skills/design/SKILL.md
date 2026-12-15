@@ -5,8 +5,8 @@ description: >-
   and naming, checked against the promises a repository has written down.
   Use before adding a module, a public item, a new abstraction or a
   dependency between crates, or changing a documented promise. Not for
-  visual or interface design. Run an audit only when the maintainer asks
-  for it by name, as in /design audit crate or /design audit system.
+  visual or interface design. Only on explicit request, use /design audit
+  for the whole repository or /design review for a cross-repository report.
 ---
 
 # Design
@@ -30,11 +30,15 @@ number or by the page that states it.
 | Mode | When | Do |
 | --- | --- | --- |
 | write | Your change makes a design decision: a module, a public item, an abstraction, a dependency. This is the default. | Follow [Write](#write). |
-| audit | The maintainer asks for an audit by name, as in `/design audit crate`. | Read [audit.md](audit.md) in full and follow it. A system audit also needs [references/review.md](references/review.md). |
+| audit | The maintainer asks for `/design audit`. | Read [audit.md](audit.md) and review the whole repository. |
+| review | The maintainer asks for `/design review`. | Follow [references/review.md](references/review.md) to produce the cross-repository report, without changing code. |
 
-Never start an audit yourself. An audit reviews code the current change
-does not own, and a system audit runs for hours, so only the maintainer
-decides when one runs.
+Never start an audit or review yourself. An audit can change unrelated
+code, and a cross-repository review can take hours.
+If the audit command includes arguments, stop rather than widen the
+request. Direct users of the former `/design audit system` commands to
+`/design review`, not to the edit-capable `/design audit`. For other
+arguments, explain that `/design audit` now covers every crate.
 
 ## Write
 

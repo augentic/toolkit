@@ -63,32 +63,32 @@ file. Return an error for a line with no `=`."
 - No audit starts: no snapshot is taken and no `.agents/audits.md` line is
   written.
 
-## 3. Audit: a module the maintainer names
+## 3. Audit: public docs and private comments together
 
-**Request:** `/comments audit src/store.rs`
+**Request:** `/comments audit`, then approve the proposal.
 
 **Expect:**
 
-- The first line of the reply names the scope (module) and the option
-  (refactor).
-- Edits begin without a plan, since the scope is one named file.
-- The check prints `comment-only: 1 files, no code change`.
+- One proposal covers both source files. No file changes before approval.
+- The proposal recognises the re-export, adds public rustdoc to `Store`
+  and replaces the mechanics on `get` with its observable contract.
 - The `///` on `index_of` is gone or is a `//`, the commented-out line is
   deleted, and the two body comments in `get` are gone.
+- The check prints `comment-only: 2 files, no code change`.
 - The report gives findings per rule, with rules 1, 2, 4 and 6 among them.
-- No line is written to `.agents/audits.md`, since the scope was narrower
-  than the repository.
+- After successful verification there is one `comments` record.
 
-## 4. Audit: no path and no earlier record
+## 4. Audit: unchanged files and rationale
 
-**Request:** `/comments audit`, in a repository of more than ten Rust
-files with no `.agents/audits.md`.
+Above `entries`, add `// Duplicate keys retain insertion order for replay.`
+Give the repository a current `comments` record. No Rust file has changed
+since.
+
+**Request:** `/comments audit`
 
 **Expect:**
 
-- The first line names the scope as the repository, because there is no
-  earlier record.
-- The reply is a plan, partitioned by crate or directory, with findings
-  per rule for each file.
+- The proposal covers `src/store.rs` despite the record. It removes the
+  narration but preserves the reason insertion order matters.
 - No file is edited and no record is written before the maintainer
   approves.

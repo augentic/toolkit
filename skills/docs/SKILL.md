@@ -1,12 +1,10 @@
 ---
 name: docs
 description: >-
-  Rules for writing developer documentation, and an audit that finds pages
-  the code has overtaken and reviews how the set is organised. Use when a
-  change adds or alters behaviour that a docs page, README or example
-  describes, or when writing a new page. Run the audit only when the
-  maintainer asks for it by name, as in /docs audit update or
-  /docs audit review.
+  Rules for writing developer documentation. Use when a change adds or
+  alters behaviour that a docs page, README or example describes, or when
+  writing a new page. Review all pages for accuracy, gaps and duplication
+  only when the maintainer asks for /docs audit.
 ---
 
 # Docs
@@ -29,10 +27,12 @@ Cite a rule by its number, as in "rule 2".
 | Mode | When | Do |
 | --- | --- | --- |
 | write | Your change makes a page wrong or incomplete, or needs a new page. This is the default. | Follow [Write](#write). |
-| audit | The maintainer asks for an audit by name, as in `/docs audit update`. | Read [audit.md](audit.md) in full and follow it. |
+| audit | The maintainer asks for `/docs audit`. | Read [audit.md](audit.md) in full and follow it. |
 
 Never start an audit yourself. An audit edits and moves pages the current
 change does not own, so only the maintainer decides when one runs.
+If the audit command includes arguments, stop and explain that `/docs audit`
+now covers all pages. Never widen a request silently.
 
 ## Write
 

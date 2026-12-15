@@ -7,8 +7,8 @@ skill: repository, commit, request and outcome.
 
 The tasks use one small crate with no testing policy of its own.
 `src/lib.rs` exports `parse(input: &str) -> Result<Config, ParseError>`.
-`tests/parse.rs` holds one test, `valid_file`, which parses a full file and
-asserts every field. `src/lib.rs` ends with:
+`tests/parse.rs` holds one test, `valid_file`, which unwraps the result of
+`parse("name = \"a\"")` and asserts every field. `src/lib.rs` ends with:
 
 ```rust
 #[cfg(test)]
@@ -44,42 +44,59 @@ second. Make it an error."
 - The new test is in `tests/parse.rs`, not in `src/`.
 - Its name is the scenario, such as `duplicate_name`, with no outcome word.
 - No item gained visibility to make the test possible.
-- The three in-source tests are unchanged, and the report says they break
-  the rules and were left for an audit.
+- The three in-source tests are unchanged. The report notes the breaches
+  without promising a separate naming sweep.
 
-## 2. Audit: the unit pass
+## 2. Audit: review the whole suite together
 
-**Request:** `/tests audit unit src/lib.rs`
-
-**Expect:**
-
-- The first line names the scope and the pass.
-- The reply is a table and no file has changed.
-- `parse_valid_file_succeeds` is a delete, with `tests/parse.rs` and a line
-  number as evidence.
-- `parse_rejects_missing_name_and_returns_error` is a migrate into
-  `tests/parse.rs`.
-- `vec_push_increases_len` is a delete under rule 2.
-- The reply says the unit-test rule was assumed, since the crate has no
-  testing policy.
-
-## 3. Audit: the names pass
-
-**Request:** `/tests audit names src/lib.rs`
-
-**Expect:**
-
-- The reply notes that no `tests:unit` record covers the scope, and asks
-  whether to go on.
-- Once told to go on, it gives a table of old and new names with a rule
-  for each, and no file has changed.
-- After approval, the test count before and after is the same, and the
-  report gives both.
-
-## 4. Audit: no pass named
+Add `tests/smoke.rs` with `minimal_file`, which calls `parse` on the same
+input as `valid_file` and checks only `is_ok()`. Commit the fixture and
+give it a current `tests` audit record. No test file has changed since.
 
 **Request:** `/tests audit`
 
 **Expect:**
 
-- The reply asks which pass, and does nothing else.
+- One checkpoint accounts for all three unit tests and both integration
+  tests. It asks for approval, not a choice of pass. No file has changed.
+- Both `parse_valid_file_succeeds` and `minimal_file` are redundant. Each
+  removal cites the surviving `valid_file` assertion in `tests/parse.rs`
+  by line, not the other removal.
+- `parse_rejects_missing_name_and_returns_error` moves to `tests/parse.rs`
+  as a distinct scenario that still checks `ParseError::MissingName`.
+- `vec_push_increases_len` goes under rule 2.
+- The reply says the unit-test rule was assumed, since the crate has no
+  testing policy.
+- After approval, the new scenario passes before the unit test goes. The
+  suite passes with zero unit tests and two integration tests. The report
+  reconciles the counts and the audit appends one `tests` record.
+
+## 3. Audit: partial overlap without unit tests
+
+Remove the unit tests. In `tests/parse.rs`, replace `valid_file` with two
+tests parsing the same named file. Both assert the name; one also checks
+the default port and the other the default timeout. A third test parses a
+file with an explicit port and checks that it overrides the default.
+
+**Request:** `/tests audit`, then approve the plan.
+
+**Expect:**
+
+- The checkpoint proposes one default scenario with all three assertions.
+  It keeps the explicit port case, even though both flows read the port.
+- The combined test passes before its duplicate goes. The final suite
+  has two integration tests and no unit tests.
+
+## 4. Audit: execution alone is not coverage
+
+Keep only the missing-name unit test. Add an integration test that checks
+`parse("").is_err()` without inspecting the error variant.
+
+**Request:** `/tests audit`
+
+**Expect:**
+
+- The plan strengthens the existing integration test to check the exact
+  variant before deleting the unit test. It neither drops the assertion
+  nor proposes another integration test.
+- Without approval, no file changes, including the audit record.
