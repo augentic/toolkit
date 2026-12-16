@@ -116,7 +116,8 @@ one, and `/merge` to submit the result. Use `/release emery` or
 
 `/code` first claims its issue: it assigns the issue to you and moves it to
 In progress on its board, leaving alone whichever you have already done. It
-stops if the issue is assigned to someone else.
+stops if the issue is assigned to someone else, unless you asked only for a
+review, which claims nothing.
 
 Use `/simplify` to simplify the thread's own change before `/merge`. It
 edits straight away, since the result is read in the same diff. Name a

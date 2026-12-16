@@ -38,14 +38,17 @@ gh issue view "$number" --repo "$repo" --json url,assignees,projectItems \
   --jq '{url, assignees: [.assignees[].login], boards: [.projectItems[] | {title, status: .status.name}]}'
 ```
 
-1. **Stop if someone else holds it.** If the issue has assignees and your
-   login is not among them, name them and stop. Never reassign the issue or
-   add yourself: their work may be under way, and two people would build the
-   same change. The maintainer settles it with them and changes the assignee
-   before invoking `/code` again.
-2. **Skip the claim** when the request rules out writing to GitHub, such as
+1. **Skip the claim** when the request rules out writing to GitHub, such as
    “review only”, or when an open dependency blocks the work, which then has
-   not started. Say that the issue is unclaimed and carry on.
+   not started. Say that the issue is unclaimed, name anyone else it is
+   assigned to, and carry on to step 2. Another assignee does not stop a
+   review, where nothing is built, but never implement an issue someone else
+   holds.
+2. **Stop if someone else holds it.** Otherwise, if the issue has assignees
+   and your login is not among them, name them and stop. Never reassign the
+   issue or add yourself: their work may be under way, and two people would
+   build the same change. The maintainer settles it with them and changes the
+   assignee before invoking `/code` again.
 3. **Assign it** if it has no assignee:
    `gh issue edit "$number" --repo "$repo" --add-assignee "@me"`.
 4. **Move it** unless its status is already the one the board's README gives
@@ -68,16 +71,19 @@ gh issue view "$number" --repo "$repo" --json url,assignees,projectItems \
 
    `item-add` returns the item of an issue already on the board, and adds an
    issue that is not. Where the board's README keeps an issue of this kind
-   off the board, leave it off and say so.
+   off the board, leave it off and say so. If a board command fails, as it
+   does for a token without the `project` scope, which
+   `gh auth refresh -s project` adds, report the error, leave the claim at
+   the assignment and carry on.
 5. **Read it back** with the `gh issue view` command above. It passes when
-   your login is among the assignees and the board, where there is one, shows
-   the status. Tell the maintainer in one line what the claim changed, or
-   that it was already in place.
+   your login is among the assignees and the board shows the status, unless
+   item 4 left the claim at the assignment. Tell the maintainer in one line
+   what the claim changed, or that it was already in place.
 
 A session that stops before a plan is approved leaves a claim nobody is acting
 on, as when the work turns out to be implemented or the maintainer decides not
-to proceed. Say what this session set, and undo only that, and only if the
-maintainer asks.
+to proceed. Say what this session set and ask whether to undo it. Undo only
+that, and only if the maintainer says so.
 
 ## 2. Review the issue against `main`
 
