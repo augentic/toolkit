@@ -114,23 +114,40 @@ mention in docs, scripts and CI.
 
 ## Prove the public surface
 
-With the two hashes from the snapshots in [SKILL.md](../SKILL.md):
+With the two hashes from the snapshots in [SKILL.md](../SKILL.md), list
+the declarations the simplification changed:
 
 ```sh
 git diff <before> <after> -- '*.rs' | grep -E '^[-+][^-+]' | grep -w pub
 ```
 
-A pass prints nothing, or only lines you can account for: a `pub(crate)`
-or `pub(super)` item, a `pub` item no user of the crate can reach, a move
-that leaves an item's path and signature as they were, or a change the
-maintainer approved by name. Report the lines and how you accounted for
-each.
+Account for each line it prints: a `pub(crate)` or `pub(super)` item, a
+`pub` item no user of the crate can reach, a move that leaves an item's
+path and signature as they were, or a change the maintainer approved by
+name. Report the lines and how you accounted for each.
 
-This reads declarations only. For a published crate, where
-`cargo semver-checks` is installed, also run it against the base. It sees
-what a declaration does not show, such as a lost auto trait, and a pass
-exits 0:
+An empty result is not a pass. The search sees only a changed line that
+holds the word `pub`. It misses a parameter on its own line of a wrapped
+signature, a variant of a `pub enum`, a method of a `pub trait`, and a
+removed derive or `impl`. So read every hunk of
+`git diff <before> <after> -- '*.rs'` for the item that encloses it, and
+account for each hunk inside a public item in the same way.
+
+For a library crate, also run `cargo semver-checks`. It compares the
+built API, so it sees what no declaration shows, such as a lost auto
+trait. A pass exits 0. Its baseline is a commit, so what one run proves
+depends on the scope:
+
+- **Path or repo scope.** The base is the tree you started from, so one
+  run on the final tree checks the simplification alone.
+- **Change scope.** The base lacks the thread's own change, so the run
+  reports that change's API differences as well. Run it before the first
+  edit and keep the output, then again on the final tree. The second run
+  reports what the first did and nothing more.
 
 ```sh
 cargo semver-checks --baseline-rev <base>
 ```
+
+If it is not installed, or it skipped a crate in the scope, say in the
+report that the crate's built API was not compared.

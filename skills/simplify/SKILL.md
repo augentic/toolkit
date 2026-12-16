@@ -121,9 +121,10 @@ each crate, then compare across crates.
 | efficiency | Is work done that is not needed? | Repeated computation or I/O, needless copies, independent work done in sequence, work on a startup or hot path that could wait. |
 | depth | Is this fixed where it is caused? | A special case in shared code for one caller, a flag threaded through layers, a value converted back and forth, a suppressed warning the code could satisfy. |
 
-For Rust, read [references/rust.md](references/rust.md): what each lens
-finds, the commands that find it, and the changes that look equivalent and
-are not.
+For Rust, read [references/rust.md](references/rust.md) before going on:
+what each lens finds, the commands that find it, the changes that look
+equivalent and are not, and the proof of the public surface, part of
+which runs before the first edit.
 
 Where the session allows helper agents, give each lens its own, and in
 path or repo scope each crate its own set, so every reader starts fresh
@@ -191,10 +192,9 @@ to choose.
    `git diff <before> <after>` is the simplification and nothing else.
    Read it once more against the six rules. Account for every line in it
    that adds, removes or alters a public item: each is approved by name,
-   or a move that leaves the item's path and signature as they were.
-6. Leave the result uncommitted for the repository's submission step. If
-   the change carries a handoff from [`/code`](../code/SKILL.md), its
-   tested tree is now stale: give it `<after>` and the results of step 4.
+   or a move that leaves the item's path and signature as they were. For
+   Rust, follow the proof in [references/rust.md](references/rust.md).
+6. Leave the result uncommitted for the repository's submission step.
 
 ## 6. Report
 
@@ -212,3 +212,12 @@ Use this shape. With nothing applied, keep the lines and say so.
 - Checks: each command, with its result at the baseline and on the final tree
 - Not checked: paths not reviewed, features or targets not built, checks that could not run
 ```
+
+If the change carries a handoff from [`/code`](../code/SKILL.md) and you
+edited a file, its tested tree is stale, and [`/merge`](../merge/SKILL.md)
+reads only the latest handoff. End the report with that block again, under
+its exact `## Handoff to /merge` heading and by `/code`'s rules for each
+line. `Tested tree` is `<after>`, and `Checks` are the commands of step 5
+with their results on the final tree. Every other line stands as `/code`
+wrote it. Without this, `/merge` reports the suite as not run on the tree
+it commits.
