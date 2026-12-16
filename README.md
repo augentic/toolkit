@@ -12,10 +12,12 @@ repositories.
 ## Agent skills
 
 The [`skills/`](skills/) folder holds runbooks for drafting and implementing
-GitHub issues, submitting pull requests, releasing `emery` and `omnia`, and
-keeping comments, tests, docs and design each to one rule set.
-The checked-in `/define`, `/code`, `/merge`, `comments`, `tests`, `docs`
-and `design` wrappers load those runbooks without a separate install. In
+GitHub issues, simplifying code, submitting pull requests, releasing `emery`
+and `omnia`, and keeping comments, tests, docs and design each to one rule
+set.
+The checked-in `/define`, `/code`, `/simplify`, `/merge`, `comments`,
+`tests`, `docs` and `design` wrappers load those runbooks without a
+separate install. In
 Delta, `/merge` also powers **Merge Changes**. See [Agent skills](skills/README.md) for setup in other
 repositories and agents.
 
