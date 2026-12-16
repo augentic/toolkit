@@ -8,7 +8,7 @@ Shared runbooks for working on Augentic's repositories.
 | `design` | Design rules, an audit across all crates in a repository, and a separate cross-repository design review. |
 | `docs` | Rules for developer documentation, and an audit of accuracy, coverage and organisation across all pages. |
 | `define` | Drafts or revises a GitHub issue. |
-| `code` | Reviews an issue, agrees a plan with the maintainer, then codes and verifies the change. |
+| `code` | Claims an issue, reviews it, agrees a plan with the maintainer, then codes and verifies the change. |
 | `simplify` | Removes duplication, needless abstraction, dead code and wasted work from the current change, a crate or the whole repository, and proves behaviour is unchanged. |
 | `merge` | Opens or updates the thread's pull request and follows its checks. A maintainer still merges the PR. |
 | `release` | Releases `emery` then `emery-adapters`, or `omnia` then `omnia-backends`. |
@@ -113,6 +113,11 @@ Run `npx skills update` later to pick up changes.
 Use `/define` to draft or revise an issue, `/code <issue>` to work on
 one, and `/merge` to submit the result. Use `/release emery` or
 `/release omnia` to release the corresponding pair. The release skill publishes packages, so it never starts by itself.
+
+`/code` first claims its issue: it assigns the issue to you and moves it to
+In progress on its board, leaving alone whichever you have already done. It
+stops if the issue is assigned to someone else, unless you asked only for a
+review, which claims nothing.
 
 Use `/simplify` to simplify the thread's own change before `/merge`. It
 edits straight away, since the result is read in the same diff. Name a
