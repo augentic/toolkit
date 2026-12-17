@@ -37,10 +37,9 @@ To adopt these skills in another repository, copy toolkit's
 give the repository's `AGENTS.md` the rules below.
 Update procedures in the canonical runbooks under `skills/`, not the wrappers.
 
-`skills/draft` and `skills/implement` only send older `/draft` and
-`/implement` wrappers, and copies installed before the rename, on to
-`define` and `code`. The skills CLI hides them from its picker. Remove them
-once no repository checks in those wrappers.
+`skills/draft` only sends older `/draft` wrappers, and copies installed
+before the rename, on to `define`. The skills CLI hides it from its picker.
+Remove it once no repository checks in that wrapper.
 
 The `/define`, `/code`, `/simplify`, `/review` and `/merge` wrappers stop when they
 cannot read their runbook. A quality wrapper loads in the middle of other work, so when it

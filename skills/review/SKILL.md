@@ -99,7 +99,10 @@ Judge the change against these standards, in this order:
 5. **Fit.** Is the defect fixed where it is caused? Look for a special
    case for one caller in shared code, a flag threaded through layers, a
    value converted back and forth, a suppressed lint, a duplicate of an
-   existing facility, or a second way to do one thing.
+   existing facility, or a second way to do one thing. Look too for
+   anything built for a case that no **Accepted when** item or current
+   caller needs (`design` rule 13). If the plan approved it, it is a
+   decision, because the plan itself looks wrong.
 
 Report each finding as: ID, class, path and line, what is there, the
 standard it breaks (cite the **Accepted when** item, the `AGENTS.md`

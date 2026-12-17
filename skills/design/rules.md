@@ -39,3 +39,7 @@ first. The rules below hold in any repository. Cite one by its number.
 12. State is typed. Use an enum, not a string with three legal values, and
     give an error the context its caller needs to act. Clone only where
     ownership requires it.
+13. Build for the callers and cases that exist. An option, parameter,
+    branch, trait or extension point that no current caller or agreed
+    requirement needs is not built. It costs reading and upkeep now, and
+    the future it guesses at rarely arrives in the shape it guessed.

@@ -166,7 +166,7 @@ issue is edited once and only after they agree:
 
 - **Decisions.** Each open decision first, with your recommendation and one
   reason. The plan assumes the recommendations, and approving it accepts them.
-- **Fit.** Where the change sits in the repository, in four parts:
+- **Fit.** Where the change sits in the repository, in five parts:
   - *Where it lives*: the crate and module, and why, by the Map.
   - *Promises touched*: each invariant or documented promise the change
     touches, and how it keeps it. This is the `design` skill's write mode,
@@ -179,6 +179,9 @@ issue is edited once and only after they agree:
     - **patch-forward, accepted**: a narrower fix now, with the reason, and
       a `/define` draft of the follow-up that fixes the cause.
   - *Siblings*: fixed in this change, or listed in the follow-up.
+  - *Not built*: what the plan deliberately leaves out, such as an option,
+    a generalisation or a case with no current caller (`design` rule 13),
+    so the maintainer approves what is omitted as well as what is built.
 
   A patch-forward fix happens only when the maintainer approves it in this
   plan, never by default. A structural fix beyond the issue's scope is a
@@ -192,7 +195,8 @@ issue is edited once and only after they agree:
   **Accepted when** item as the issue changes leave it, including docs,
   generated files and release notes where applicable. If this is one PR in an
   agreed series, identify the items it owns and those explicitly assigned to
-  later PRs.
+  later PRs. Every step traces to an **Accepted when** item or an agreed
+  decision. Cut any other step, or raise it as a decision.
 - **Verification.** The exact commands, ordering constraints, conflict files
   and what's out of scope.
 
