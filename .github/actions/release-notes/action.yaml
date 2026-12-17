@@ -7,16 +7,13 @@ inputs:
     required: true
   previous-version:
     description: |
-      The version that precedes `version`. For 'next' this is the version
-      being released (used for the archive link); for 'patch' it is the
-      version being patched (used to re-title the previous notes).
-      Required for 'next' and 'patch'.
+      The release branch version to link in the archive. Required for 'next'.
     default: ""
   previous-tag:
     description: |
       The highest tag below `version`, from the `previous-tag` action, or
       empty when the repository has none. Bounds GitHub's generated notes
-      for 'major', 'minor', and 'patch'.
+      for a release or patch.
     default: ""
   draft:
     description: |
@@ -25,7 +22,7 @@ inputs:
       be absent or empty; GitHub's generated notes are used in its place.
     default: ""
   release-type:
-    description: One of 'major', 'minor', 'patch', or 'next'.
+    description: One of 'major', 'minor', 'patch', 'next', or 'toolkit' (prepare a release PR).
     default: major
 
 runs:
@@ -71,116 +68,63 @@ runs:
           const response = await github.rest.repos.generateReleaseNotes(params);
           return response.data.body;
 
-    # -------------------------------------------
-    # Major/minor
-    # -------------------------------------------
-    # The hand-written body above the `---` rule is kept as it is. With a
-    # draft, a `### ` heading with nothing beneath it (the skeleton's) is
-    # dropped before the draft is appended, since the draft brings its own.
-    - name: Create RELEASES.md
-      if: ${{ inputs.release-type == 'major' || inputs.release-type == 'minor' }}
+    - name: Write RELEASES.md
       shell: bash
       env:
-        DRAFTED: ${{ steps.draft.outputs.drafted }}
-        DRAFT: ${{ inputs.draft }}
-        NOTES: ${{ steps.notes.outputs.result }}
-      run: |
-        set -euo pipefail
-        body=$(sed -n '/---/,$!p' RELEASES.md)
-        archive=$(sed -n '/---/,$p' RELEASES.md)
-        if [ "$DRAFTED" = true ]; then
-          body=$(awk '
-            /^### / { pending = $0 "\n"; next }
-            /^## / { pending = ""; print; next }
-            /^[[:space:]]*$/ { if (pending != "") pending = pending $0 "\n"; else print; next }
-            { printf "%s", pending; pending = ""; print }
-          ' <<< "$body")
-          notes=$(cat "$DRAFT")
-        else
-          notes=$NOTES
-        fi
-        {
-          printf '%s\n\n' "$body"
-          printf '%s\n\n' "$notes"
-          printf '%s\n' "$archive"
-        } > RELEASES.md.new
-        mv RELEASES.md.new RELEASES.md
-
-    # -------------------------------------------
-    # Patch
-    # -------------------------------------------
-    # `cargo-version` has already rewritten line 1 to the patch version, so the
-    # previous notes are re-titled with `previous-version` before being
-    # appended below the new section. A draft carries its own headings; the
-    # generated list goes under `### Fixed`.
-    - name: Patch RELEASES.md
-      if: ${{ inputs.release-type == 'patch' }}
-      shell: bash
-      env:
-        DRAFTED: ${{ steps.draft.outputs.drafted }}
-        DRAFT: ${{ inputs.draft }}
-        NOTES: ${{ steps.notes.outputs.result }}
+        TYPE: ${{ inputs.release-type }}
+        VERSION: ${{ inputs.version }}
         PREVIOUS_VERSION: ${{ inputs.previous-version }}
+        REPOSITORY: ${{ github.repository }}
+        DRAFTED: ${{ steps.draft.outputs.drafted }}
+        DRAFT: ${{ inputs.draft }}
+        NOTES: ${{ steps.notes.outputs.result }}
       run: |
         set -euo pipefail
-        if [ -z "$PREVIOUS_VERSION" ]; then
-          echo "::error::'previous-version' is required for release-type 'patch'"
+        if [ "$DRAFTED" = true ]; then
+          NOTES=$(cat "$DRAFT")
+        fi
+        if [ "$TYPE" != next ] && ! grep -q '[^[:space:]]' <<< "$NOTES"; then
+          echo "::error::No release notes were generated for $VERSION"
           exit 1
         fi
-        title=$(sed -n '1p' RELEASES.md)
-        previous=$(tail -n +2 RELEASES.md | sed '/./,$!d')
         {
-          printf '%s\n\n' "$title"
-          printf 'Unreleased\n\n'
-          if [ "$DRAFTED" = true ]; then
-            printf '%s\n\n' "$(cat "$DRAFT")"
-          else
-            printf '### Fixed\n\n'
+          printf '## %s\n\n' "$VERSION"
+          if [ "$TYPE" != toolkit ]; then
+            printf 'Unreleased\n\n'
+          fi
+          if [ "$TYPE" != next ]; then
             printf '%s\n\n' "$NOTES"
           fi
-          printf -- '---\n\n'
-          printf '## %s\n\n' "$PREVIOUS_VERSION"
-          printf '%s\n' "$previous"
-        } > RELEASES.md.new
-        mv RELEASES.md.new RELEASES.md
-
-    # -------------------------------------------
-    # Next
-    # -------------------------------------------
-    # Link the archive entry to the release branch that was just cut, i.e. the
-    # *previous* version, not the bumped one already on line 1.
-    - name: Update archive list
-      if: ${{ inputs.release-type == 'next' }}
-      shell: bash
-      env:
-        REPOSITORY: ${{ github.repository }}
-        PREVIOUS_VERSION: ${{ inputs.previous-version }}
-      run: |
-        set -euo pipefail
-        if [ -z "$PREVIOUS_VERSION" ]; then
-          echo "::error::'previous-version' is required for release-type 'next'"
-          exit 1
-        fi
-        version_x="${PREVIOUS_VERSION%.*}.x"
-        sed -i "/ARCHIVE_START/a * [${version_x}](https://github.com/${REPOSITORY}/blob/release-${PREVIOUS_VERSION}/RELEASES.md)" RELEASES.md
-
-    # The headings come with the draft at the cut, so the skeleton carries
-    # none; an entry written by hand before then brings its own.
-    - name: Create next release notes
-      if: ${{ inputs.release-type == 'next' }}
-      shell: bash
-      run: |
-        set -euo pipefail
-        title=$(sed -n '1p' RELEASES.md)
-        archive=$(sed -n '/---/,$p' RELEASES.md)
-        {
-          printf '%s\n\n' "$title"
-          printf 'Unreleased\n\n'
-          printf '%s\n' "$archive"
+          case "$TYPE" in
+            major|minor|next)
+              # Only the archive survives a cut. Cargo owns the version.
+              archive=$(sed -n '/^---$/,$p' RELEASES.md)
+              if ! grep -Fxq '<!-- ARCHIVE_START -->' <<< "$archive"; then
+                echo "::error file=RELEASES.md::Missing archive after the --- rule" >&2
+                exit 1
+              fi
+              if [ "$TYPE" = next ]; then
+                : "${PREVIOUS_VERSION:?missing release branch version}"
+                link="* [${PREVIOUS_VERSION%.*}.x](https://github.com/$REPOSITORY/blob/release-$PREVIOUS_VERSION/RELEASES.md)"
+                awk -v link="$link" '{ print } $0 == "<!-- ARCHIVE_START -->" { print link }' <<< "$archive"
+              else
+                printf '%s\n' "$archive"
+              fi
+              ;;
+            patch)
+              printf -- '---\n\n'
+              cat RELEASES.md
+              ;;
+            toolkit)
+              cat RELEASES.md
+              ;;
+            *) echo "::error::Unknown release type: $TYPE" >&2; exit 1 ;;
+          esac
         } > RELEASES.md.new
         mv RELEASES.md.new RELEASES.md
 
     - name: Update branch with changes
+      if: inputs.release-type != 'toolkit'
       shell: bash
       env:
         VERSION: ${{ inputs.version }}

@@ -45,7 +45,7 @@ remaining or unexplained blocker. Required checks must pass on the PR head.
 
 1. Work in the named checkout. Read the applicable agent, contribution,
    release and security instructions where present. Follow the repository's
-   conventions for tests, generated files and release notes.
+   conventions for tests and generated files.
 2. Inspect `git remote get-url --all origin` and `git remote get-url --push --all origin`.
    All fetch and push URLs must name the **same** `github.com/augentic/<name>`
    repository. HTTPS and SSH spellings may differ. Stop on a missing `origin`,
@@ -236,8 +236,10 @@ final report.
 
 `/merge` writes the summary in the **PR description**. Use the full diff from
 the merge base to the candidate (`git diff "origin/$base...$candidate"`), not
-just the latest push. Tell the reviewer what changes and why. Call out a
-compatibility change, risk or rollout step only when it matters. A short
+just the latest push. Tell the reviewer what changes and why. Release notes
+are generated from merged PRs. Lead with the user-visible effect and call out
+breaking changes, migration steps and compatibility requirements when they
+apply. Do not duplicate the summary in `RELEASES.md`. A short
 paragraph or a few bullets is enough. Do not copy or wait for Bugbot's summary;
 its review findings are still triaged below.
 

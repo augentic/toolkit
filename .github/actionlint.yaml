@@ -11,6 +11,11 @@
 # actionlint v1.7.12 predates the `copilot-requests` permission scope, which
 # `release.yaml` and `patch.yaml` grant for the drafting of the release notes.
 paths:
+  .github/workflows/prepare-self-release.yaml:
+    ignore:
+      - 'missing input "app-id" which is required by action "actions/create-github-app-token@v3"'
+      - 'input "client-id" is not defined in action "actions/create-github-app-token@v3"'
+      - 'unknown permission scope "copilot-requests"'
   .github/workflows/release.yaml:
     ignore:
       - 'missing input "app-id" which is required by action "actions/create-github-app-token@v3"'

@@ -96,7 +96,9 @@ Every item can be checked without judgement:
 - a named test, in a named suite, that fails without the fix;
 - for a change no test can see, such as a removal, searches and counts anyone can run: an `rg` that finds nothing, or a count that falls from one number to another;
 - the exact verification commands for what the fix touches;
-- every docs line that must change, and the release-notes line for any change a user can see, a fix included.
+- every docs line that must change.
+
+Do not require a `RELEASES.md` entry for a product change. State the user-visible effect and any migration in the issue. Release workflows generate notes from merged pull requests.
 
 "Works correctly" or "is documented" is not an item. [references/examples.md](references/examples.md) has models.
 

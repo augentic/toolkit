@@ -1,7 +1,7 @@
 # Tags and releases this repository.
 # The workflow reads the version from line 1 of RELEASES.md, pushes the
 # `v<version>` tag and creates a GitHub release whose body is that version's
-# section of RELEASES.md followed by GitHub's generated notes.
+# reviewed section of RELEASES.md.
 #
 # Unlike `publish.yaml`, nothing is committed: `main` is governed by the org
 # ruleset (PR + review + signed commits), so the release date lives on the
@@ -54,9 +54,7 @@ jobs:
             echo "tag=v$version"
           } >> "$GITHUB_OUTPUT"
 
-      # The section under line 1 up to the next `## ` heading (or EOF), with
-      # leading and trailing blank lines removed. An empty section fails the
-      # run so notes are written before, not after, a release.
+      # GitHub's fallback uses level-two headings inside a release.
       - name: Extract release notes
         id: notes
         run: |
@@ -64,7 +62,7 @@ jobs:
           notes="$RUNNER_TEMP/notes.md"
           awk '
             NR == 1 { next }
-            /^## / { exit }
+            /^## [0-9]+\.[0-9]+\.[0-9]+$/ { exit }
             { lines[++n] = $0 }
             END {
               start = 1
@@ -76,6 +74,10 @@ jobs:
           ' RELEASES.md > "$notes"
           if [ ! -s "$notes" ]; then
             echo "::error file=RELEASES.md,line=1::No release notes found under line 1 of RELEASES.md"
+            exit 1
+          fi
+          if grep -q '^### Needs Review' "$notes"; then
+            echo "::error file=RELEASES.md::Resolve the entries under '### Needs Review' before publishing"
             exit 1
           fi
           echo "file=$notes" >> "$GITHUB_OUTPUT"
@@ -94,7 +96,7 @@ jobs:
           set -euo pipefail
           if git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
             if gh release view "$TAG" > /dev/null 2>&1; then
-              echo "::error file=RELEASES.md,line=1::$TAG is already released; set line 1 of RELEASES.md to the next version and add its notes"
+              echo "::error file=RELEASES.md,line=1::$TAG is already released; run Prepare toolkit release for the next version"
               exit 1
             fi
             echo "Tag $TAG already exists; skipping"
@@ -103,14 +105,11 @@ jobs:
             git push origin "refs/tags/$TAG"
           fi
 
-      # `generateReleaseNotes` appends GitHub's "What's Changed" (filtered by
-      # .github/release.yaml) after the RELEASES.md section.
       - uses: ncipollo/release-action@v1
         with:
           tag: ${{ steps.version.outputs.tag }}
           name: Release ${{ steps.version.outputs.tag }}
           bodyFile: ${{ steps.notes.outputs.file }}
-          generateReleaseNotes: true
           immutableCreate: true
           skipIfReleaseExists: true
           makeLatest: true

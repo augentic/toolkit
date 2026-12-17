@@ -265,18 +265,25 @@ App's Client ID (`Iv1...`) in `APP_ID`, that works too.
 
 #### Drafted release notes
 
-`release.yaml` and `patch.yaml` draft the new `RELEASES.md` section before
-they write it: a `notes` job puts the pull requests merged since the previous
-tag (the `(#N)` squash-merge subjects between the tag and `main`, or between
-the branch's tag and its head for a patch) to the Copilot CLI through
+Leave the `Unreleased` section of `RELEASES.md` empty on `main`. Describe
+user-visible changes and migration steps in the PR summary. At the cut,
+`release.yaml` writes the version from Cargo and replaces everything above
+the archive (`---` followed by the `<!-- ARCHIVE_START -->` marker and
+links). The version-bump PR leaves a fresh empty section and adds the
+release branch to the archive. `patch.yaml` prepends a section without
+rewriting previous notes.
+
+The shared `draft-release-notes` action sends the PRs merged since the
+previous tag to the Copilot CLI through
 [`github/copilot-release-notes`](https://github.com/github/copilot-release-notes),
 pinned by commit, under the shared style guide
 [`.github/release-notes-instructions.md`](.github/release-notes-instructions.md):
-one entry per pull request under `Added`, `Changed`, `Fixed`, `Removed`, or
-`Security`; version bumps and behaviour-free dependency bumps skipped; an
-entry the model is unsure of under `### Needs Review` with its reason. A
-repository's own `.github/release-notes-instructions.md` takes the shared
-guide's place when it carries one.
+entries under `Breaking`, `Added`, `Changed`, `Fixed`, `Removed`, or
+`Security`. It skips version bumps and behaviour-free dependency bumps.
+`### Needs Review` lists uncertain entries, merged PRs missing from both
+the draft and the skip list, and first-parent commits without a PR number.
+A repository's own `.github/release-notes-instructions.md` takes the
+shared guide's place when it carries one.
 
 Prerequisites:
 
@@ -285,8 +292,8 @@ Prerequisites:
   billed to the organisation; no personal token is involved.
 - The caller's `permissions` carry `copilot-requests: write`. A reusable
   workflow cannot exceed its caller, so each repository's `release.yaml` and
-  `patch.yaml` grant it beside `contents: write` (and `pull-requests: write`
-  for the release).
+  `patch.yaml` grant it beside `contents: write` and `pull-requests: write`
+  for the release or `pull-requests: read` for the patch.
 
 The `notes` job holds no secret and writes nothing: `contents: read`,
 `pull-requests: read`, `copilot-requests: write`, a checkout without
@@ -297,13 +304,13 @@ one entry and no `## ` heading or `---` rule, and reaches the `create` or
 `patch` job as an artifact. When the job fails, the action's five-minute bound
 is exceeded, or nothing is drafted (the first release has no previous tag; a
 very large range may not finish), the run warns and the section is the list
-GitHub generates, as before: nothing blocks the cut.
+GitHub generates. If that list is also empty, preparation stops.
 
-The draft is reviewed where the notes have always been reviewed: the `Update
-release notes for <version>` commit on the release branch, which the "bump
-version" pull request links. Resolve every entry under `### Needs Review`
-there; `publish.yaml` refuses to date and tag a `RELEASES.md` that still
-carries that heading.
+Review the generated notes on the release branch. The version-bump PR
+links to them. Check breaking changes, compatibility requirements and
+fixes backported after the cut. Resolve and remove `### Needs Review`:
+`publish.yaml` refuses to date and tag a file with that heading. It
+publishes the reviewed notes without drafting them again.
 
 ### `publish.yaml`
 
@@ -343,45 +350,30 @@ publish failure fails the job immediately.
 | `AZURE_TENANT_ID` | yes | Azure tenant for the federated identity. |
 | `AZURE_SUBSCRIPTION_ID` | yes | Azure subscription containing the storage account and container app. |
 
-### `self-release.yaml`
+### `prepare-self-release.yaml` and `self-release.yaml`
 
-Not reusable; it releases this repository (see
-[Releasing this repository](#releasing-this-repository)). No secrets beyond
-`GITHUB_TOKEN`.
+These workflows [release toolkit](#releasing-this-repository) itself.
+Preparation uses the same `APP_ID` and `APP_PRIVATE_KEY` as `release.yaml`
+to open the PR. Publication needs only `GITHUB_TOKEN`.
 
 ## Releasing this repository
 
-Maintainers cut a release as follows:
+Toolkit has no Cargo version or release branches. It uses the same
+[drafting action](#drafted-release-notes), but reviews notes in a PR
+because `main` requires review and signed commits.
 
-1. Open a PR that adds a new `## X.Y.Z` section at the top of
-   [RELEASES.md](RELEASES.md), above the previous version, and writes the
-   notes for it (`### Added` / `### Changed` / `### Fixed` / `### Removed`).
-   Line 1 of `RELEASES.md` is the version the `Release` workflow will tag.
-   Squash-merge the PR.
-2. In Actions, run the **Release** workflow (`self-release.yaml`) on `main`.
-3. The workflow reads the version from line 1, pushes an annotated `vX.Y.Z`
-   tag at the head of `main`, and creates a GitHub release named
-   `Release vX.Y.Z` whose body is that section of `RELEASES.md` followed by
-   GitHub's generated "What's Changed" list (Dependabot PRs are filtered out
-   by [.github/release.yaml](.github/release.yaml)). The release is marked as
-   latest and created immutably.
+1. Run **Prepare toolkit release** on `main` with a new `MAJOR.MINOR.PATCH`
+   version. The workflow drafts the changes since the tag at the top of
+   [RELEASES.md](RELEASES.md). The GitHub App opens a signed release PR
+   that prepends the new section.
+2. Review the notes, account for changes since preparation, resolve and
+   remove `### Needs Review`, and squash-merge the PR.
+3. Run **Release** on `main`. It reads `## X.Y.Z` from line 1, refuses
+   empty or unresolved notes, tags `main` as `vX.Y.Z` and publishes only
+   the reviewed section. The date lives on the GitHub release.
 
-The workflow refuses to run when:
-
-- it is dispatched on a branch other than `main`;
-- line 1 of `RELEASES.md` is not exactly `## MAJOR.MINOR.PATCH`;
-- the section under line 1 is empty (write the notes first);
-- `vX.Y.Z` is already tagged **and** released, which means line 1 was not
-  bumped since the last release.
-
-It is safe to re-run after a partial failure: an existing tag without a
-release is reused, and an existing release is skipped.
-
-Unlike `publish.yaml` for the Rust repositories, nothing is committed back:
-`main` is governed by the organisation's **Merge** ruleset (PR with review and
-signed commits), so there is no `Released <date>` line in `RELEASES.md` and
-the date lives on the GitHub release. "Unreleased" is simply a version on
-line 1 that has no tag yet.
+After a partial failure, **Release** reuses an existing tag without a
+release. It refuses a version that is already published.
 
 After tagging, each consumer bumps the `?ref=` and every `uses:` to the new
 tag.
