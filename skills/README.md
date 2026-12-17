@@ -12,7 +12,6 @@ Shared runbooks for working on Augentic's repositories.
 | `simplify` | Removes duplication, needless abstraction, dead code and wasted work from the current change, a crate or the whole repository, and proves behaviour is unchanged. |
 | `review` | Simplifies the change `/code` made, has a fresh reviewer judge it against its issue, plan and the repository's rules, fixes only what must be fixed, and refreshes the handoff for `/merge`. |
 | `merge` | Opens or updates the thread's pull request and follows its checks. A maintainer still merges the PR. |
-| `release` | Releases `emery` then `emery-adapters`, or `omnia` then `omnia-backends`. |
 | `tests` | Rules for writing and naming tests, and a whole-suite audit that replaces unit tests with integration coverage and consolidates overlapping integration tests. |
 
 ## Use the checked-in wrappers
@@ -36,10 +35,6 @@ To adopt these skills in another repository, copy toolkit's
 [design](../.agents/skills/design/SKILL.md) wrappers to the same paths, and
 give the repository's `AGENTS.md` the rules below.
 Update procedures in the canonical runbooks under `skills/`, not the wrappers.
-
-`skills/draft` only sends older `/draft` wrappers, and copies installed
-before the rename, on to `define`. The skills CLI hides it from its picker.
-Remove it once no repository checks in that wrapper.
 
 The `/define`, `/code`, `/simplify`, `/review` and `/merge` wrappers stop when they
 cannot read their runbook. A quality wrapper loads in the middle of other work, so when it
@@ -104,7 +99,7 @@ It asks which skills you want and which agents to install them for. Pick **Unive
 To skip the questions, name the skills and agent yourself. Add `-g` to install them for every project instead of just this one:
 
 ```sh
-npx skills add augentic/toolkit --skill release -a universal -g
+npx skills add augentic/toolkit --skill simplify -a universal -g
 ```
 
 Run `npx skills update` later to pick up changes.
@@ -112,8 +107,7 @@ Run `npx skills update` later to pick up changes.
 ## Using them
 
 Use `/define` to draft or revise an issue, `/code <issue>` to work on
-one, and `/merge` to submit the result. Use `/release emery` or
-`/release omnia` to release the corresponding pair. The release skill publishes packages, so it never starts by itself.
+one, `/review` to check the result, and `/merge` to submit it.
 
 `/code` first claims its issue: it assigns the issue to you and moves it to
 In progress on its board, leaving alone whichever you have already done. It
