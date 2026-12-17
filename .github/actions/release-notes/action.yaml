@@ -98,18 +98,25 @@ runs:
           case "$TYPE" in
             major|minor|next)
               # Only the archive survives a cut. Cargo owns the version.
-              archive=$(sed -n '/^---$/,$p' RELEASES.md)
-              if ! grep -Fxq '<!-- ARCHIVE_START -->' <<< "$archive"; then
-                echo "::error file=RELEASES.md::Missing archive after the --- rule" >&2
-                exit 1
-              fi
+              link=
               if [ "$TYPE" = next ]; then
                 : "${PREVIOUS_VERSION:?missing release branch version}"
                 link="* [${PREVIOUS_VERSION%.*}.x](https://github.com/$REPOSITORY/blob/release-$PREVIOUS_VERSION/RELEASES.md)"
-                awk -v link="$link" '{ print } $0 == "<!-- ARCHIVE_START -->" { print link }' <<< "$archive"
-              else
-                printf '%s\n' "$archive"
               fi
+              awk -v link="$link" '
+                /^---[[:space:]]*$/ { archive = 1 }
+                archive { print }
+                archive && /^[[:space:]]*<!--[[:space:]]*ARCHIVE_START[[:space:]]*-->[[:space:]]*$/ {
+                  if (!found && link != "") print link
+                  found = 1
+                }
+                END {
+                  if (!found) {
+                    print "::error file=RELEASES.md::Missing archive after the --- rule" > "/dev/stderr"
+                    exit 1
+                  }
+                }
+              ' RELEASES.md
               ;;
             patch)
               printf -- '---\n\n'

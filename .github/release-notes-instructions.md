@@ -43,7 +43,9 @@ Report every skipped pull request with its reason. Never drop one silently.
 - Names of commands, verbs, flags, files, types, and fields in backticks.
 - No author attribution. The pull request number is the trace.
 - Combine related changes into one entry when they have a single effect.
-  Cite the other PR numbers and account for them as covered by that entry.
+  Use one PR as the entry's `pr`. Cite each other PR in the text and
+  include it in `skippedPRs` with the reason `Covered by #123`, where
+  `#123` is the entry's PR.
 - Include required companion versions and migration steps when supported
   by the PRs. Never infer a tested version pair from a version bump alone.
 
