@@ -26,9 +26,10 @@ separate maintainer authorization. Leave unrelated checkout edits out; ask if
 you cannot distinguish them from the thread's work. Approval and merge remain
 maintainer actions. Never enable auto-merge.
 
-When taking work from `/code`, read its latest **Handoff to /merge**
-block in the implementation thread: this thread, or the parent of a Merge
-subthread. If the work came from `/code` and no block can be found, ask
+When taking work from `/code`, read the latest **Handoff to /merge**
+block in the implementation thread (this thread, or the parent of a Merge
+subthread) and its Review subthreads. `/review` refreshes the block, so
+the latest one wins wherever it is. If the work came from `/code` and no block can be found, ask
 rather than reconstructing one. Work that never went through `/code` has
 no handoff: report only the checks this thread actually ran. Stop before
 committing or pushing for a failure caused by the change or within its
@@ -74,7 +75,7 @@ PR for this repository and base, push subsequent thread work there even
 when the subject changes. Do not open a second PR or ask for a change name.
 
 If the handoff isn't in context, use `delta-threads` to read previous Merge
-subthreads. A new Merge subthread can start on the default branch after publication.
+and Review subthreads. A new Merge subthread can start on the default branch after publication.
 If only the published branch is known, use
 `gh pr list --repo "$repo" --head "$branch" --state all`. A similar title,
 file list, or PR merely discussed in the thread is not evidence of a handoff.

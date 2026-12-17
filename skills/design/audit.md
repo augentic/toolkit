@@ -16,8 +16,8 @@ the record.
    Compare the documented design with what the code actually exposes and
    depends on. Cite each promise by number or page (rules 1–5).
 2. Within each crate, check cohesion, forwarding layers, visibility, naming,
-   API ergonomics, ownership, error handling and how state is represented
-   (rules 6–12). Show the cost to a caller or maintainer, not just a
+   API ergonomics, ownership, error handling, how state is represented, and
+   anything built for a caller that does not exist (rules 6–13). Show the cost to a caller or maintainer, not just a
    preference for a different shape.
 3. Compare implementations across crates. Look for duplicate behaviour,
    inconsistent terms, unnecessary dependencies and abstractions with no
