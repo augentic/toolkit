@@ -10,6 +10,7 @@ Shared runbooks for working on Augentic's repositories.
 | `define` | Drafts or revises a GitHub issue. |
 | `code` | Claims an issue, reviews it, agrees a plan with the maintainer, then codes and verifies the change. |
 | `simplify` | Removes duplication, needless abstraction, dead code and wasted work from the current change, a crate or the whole repository, and proves behaviour is unchanged. |
+| `review` | Simplifies the change `/code` made, has a fresh reviewer judge it against its issue, plan and the repository's rules, fixes only what must be fixed, and refreshes the handoff for `/merge`. |
 | `merge` | Opens or updates the thread's pull request and follows its checks. A maintainer still merges the PR. |
 | `release` | Releases `emery` then `emery-adapters`, or `omnia` then `omnia-backends`. |
 | `tests` | Rules for writing and naming tests, and a whole-suite audit that replaces unit tests with integration coverage and consolidates overlapping integration tests. |
@@ -17,9 +18,9 @@ Shared runbooks for working on Augentic's repositories.
 ## Use the checked-in wrappers
 
 Toolkit and the Omnia and Emery repositories check in the same wrappers under
-`.agents/skills/`: `/define`, `/code` and `/merge`, and the quality skills
-`comments`, `tests`, `docs` and `design`. Toolkit also checks in
-`/simplify`. Each wrapper reads its canonical
+`.agents/skills/`: `/define`, `/code`, `/simplify`, `/review` and `/merge`,
+and the quality skills `comments`, `tests`, `docs` and `design`. Each
+wrapper reads its canonical
 runbook from toolkit's `main` at invocation time. No separate install is
 needed. Repository-specific rules still live in each repository's `AGENTS.md`.
 
@@ -27,6 +28,7 @@ To adopt these skills in another repository, copy toolkit's
 [define](../.agents/skills/define/SKILL.md),
 [code](../.agents/skills/code/SKILL.md),
 [simplify](../.agents/skills/simplify/SKILL.md),
+[review](../.agents/skills/review/SKILL.md),
 [merge](../.agents/skills/merge/SKILL.md),
 [comments](../.agents/skills/comments/SKILL.md),
 [tests](../.agents/skills/tests/SKILL.md),
@@ -40,7 +42,7 @@ Update procedures in the canonical runbooks under `skills/`, not the wrappers.
 `define` and `code`. The skills CLI hides them from its picker. Remove them
 once no repository checks in those wrappers.
 
-The `/define`, `/code`, `/simplify` and `/merge` wrappers stop when they
+The `/define`, `/code`, `/simplify`, `/review` and `/merge` wrappers stop when they
 cannot read their runbook. A quality wrapper loads in the middle of other work, so when it
 cannot read its runbook it says so and the agent follows the repository's own
 rules alone. An audit or design review stops.
@@ -55,7 +57,7 @@ most: without them every `/merge` stops to ask.
 |---|---|---|
 | That invoking `/merge` or **Merge Changes** authorizes committing the thread's work, pushing its topic branch and opening or updating its PR | `/merge` | Stops for separate authorization. |
 | The checks that must pass on a PR head, and the informational ones | `/merge` | Asks which checks gate the PR. |
-| The full local suite that verifies an implementation | `/code`, `/simplify` | Says the suite did not run and which checks ran instead. |
+| The full local suite that verifies an implementation | `/code`, `/simplify`, `/review` | Says the suite did not run and which checks ran instead. |
 | Where to record a blocker when a decision must wait | `/code` | Records it in the thread. |
 | The glossary | `/define`, `/docs` | Explains each term where it uses it. |
 | The security policy | `/define` | Asks before filing a vulnerability. |
@@ -126,6 +128,13 @@ to simplify code the thread has not touched. Those start from a clean
 checkout and present one proposal for approval before editing. Every
 scope runs the full local suite before and after. None changes
 behaviour, or public API without approval.
+
+Use `/review` after `/code` and before `/merge`. It runs `/simplify` on
+the change, then has a reviewer on a different model from the one that
+wrote the code judge it against the issue, the approved plan and the
+repository's rules. It fixes confirmed must-fix findings within the plan,
+puts decisions to you, lists follow-ups, and ends with a fresh handoff for
+`/merge`. It commits nothing.
 
 The quality skills, `comments`, `tests`, `docs` and `design`, load by
 themselves when an agent writes, and `/code` tells the agent to load

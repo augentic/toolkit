@@ -1,0 +1,163 @@
+---
+name: review
+description: >-
+  Simplify this thread's change, have a fresh reviewer judge it against its
+  issue, approved plan and the repository's rules, fix only what must be
+  fixed, and refresh the handoff for /merge. Use when the maintainer invokes
+  /review after /code has implemented an issue.
+disable-model-invocation: true
+---
+
+# Review a change
+
+`/review` runs after `/code` has implemented an issue and before `/merge`.
+It answers one question: does this change do what was agreed, by this
+repository's rules? It does not ask whether the change could be written
+differently. A review that finds nothing to fix is a good result.
+
+Invoking `/review` authorizes the reviewer agent in step 2 and edits
+within the change's approved scope. It does not authorize editing the
+issue, committing or pushing.
+
+## 0. Gather the inputs
+
+Find these in this thread, or in its parent if this is a subthread:
+
+- the issue: its body, its **Accepted when** items and its Scope
+- the plan the maintainer approved under `/code`
+- the latest `## Handoff to /merge` block, and the base SHA it names
+
+If the change came from `/code` and you cannot find the plan or the
+handoff, ask rather than rebuilding them. For work that never went through
+`/code`, review against the issue alone and say so in the report. If the
+handoff is **blocked** by an in-scope failure, stop: that is `/code`'s to
+fix before a review.
+
+## 1. Simplify
+
+Load the `simplify` skill and run it in **change** scope. Its rules hold
+in full. Behaviour does not change, tests are not weakened, and bugs are
+reported, not fixed. Its baseline is the repository's full local suite:
+the command `AGENTS.md` names for verifying an implementation, which is
+`make ci` in repositories that use the toolkit's shared tasks. If it names
+none, run the checks CI runs and say which. A run recorded in the handoff,
+with no edit since, serves. If the baseline fails, stop: the change is not
+ready for review.
+
+Keep its report. Pass the bugs it lists under "Seen and left" to the
+reviewer as leads, and its skipped findings so the reviewer does not raise
+them again.
+
+## 2. Independent review
+
+Start one helper agent as the reviewer. It must be read-only and work in
+its own copy of the checkout, so it can neither change the work under
+review nor see edits made after it starts. Use the session's reviewer
+profile where it has one. Run it on the model the maintainer names, or
+else the one the session configures for review. That model must not be
+the one that wrote the code, because a reviewer on the author's model
+shares the author's blind spots. If it would be, say so and ask which
+model to use. If the session cannot start such a reviewer, say so and ask
+the maintainer how to proceed. Do not review the change yourself in its
+place.
+
+The reviewer does not inherit this conversation. Give it a self-contained
+prompt with:
+
+- the repository, the base SHA, and the commands that show the change
+  (`git diff <base>` and `git status --short`)
+- the issue link, its **Accepted when** items, and the approved plan,
+  pasted in full
+- the simplify report's leads and skipped findings
+- the rubric below, pasted in full
+
+### Rubric
+
+Judge the change against these standards, in this order:
+
+1. **Agreement.** The issue's **Accepted when** items and the plan's
+   steps and decisions. Every line of the diff must trace to a plan step.
+   A line that does not is a finding.
+2. **Repository rules.** `AGENTS.md` and the docs it links: its
+   invariants, code style and testing rules, and its map of modules or
+   crates with their dependency direction, wherever the repository states
+   them. Name the sections you checked. A rule the repository does not
+   state is not a standard, so its absence is not a finding.
+3. **Topic rules.** For each topic the diff touches, read the repository's
+   skill before judging it: `design` for modules, public items and
+   dependencies, `comments`, `tests`, and `docs`.
+4. **Correctness.** Wrong results, missed error paths, panics in
+   production code, broken invariants, behaviour with no test.
+5. **Fit.** Is the defect fixed where it is caused? Look for a special
+   case for one caller in shared code, a flag threaded through layers, a
+   value converted back and forth, a suppressed lint, a duplicate of an
+   existing facility, or a second way to do one thing.
+
+Report each finding as: ID, class, path and line, what is there, the
+standard it breaks (cite the **Accepted when** item, the `AGENTS.md`
+section, or the skill and rule number), the evidence (code, a failing
+command, a search), and the smallest fix.
+
+Classes:
+
+- **must-fix**: breaks one of the standards above, with evidence.
+- **decision**: fixing it would change behaviour, scope, public API, a
+  documented promise or an **Accepted when** item, or the plan itself
+  looks wrong.
+- **follow-up**: a real improvement the standards do not require for this
+  issue, or a problem in code the change does not touch.
+
+Do not report preferences. An alternative that no standard requires is not
+a finding. Change nothing. Read-only commands and focused tests are fine.
+Return the findings, the standards you checked, what you did not review,
+and a verdict: "no must-fix findings", or the number of must-fix findings.
+
+## 3. Decide and fix
+
+Check every finding against the code yourself. The reviewer read the
+change cold and can be wrong. Give each finding a verdict:
+
+| Finding | What happens to it |
+| --- | --- |
+| must-fix, confirmed | Fix it with the smallest change inside the plan. If the fix would go beyond the plan, it is a decision. |
+| decision | Stop. Put it to the maintainer with your recommendation. Do not fix it. |
+| follow-up | List it, with a `/define` draft if it is worth an issue. Do not apply it. |
+| rejected | List it with the evidence that contradicts it. |
+
+Before changing a test, a comment, docs or a module boundary, load that
+topic's skill.
+
+## 4. Re-review the fixes, once
+
+If step 3 changed code, send the same reviewer the fix diff. Ask
+it to confirm that each must-fix is resolved and that the fix diff, and
+only the fix diff, adds no new must-fix. There are at most two review
+rounds. If must-fix findings remain after the second round, or you and the
+reviewer disagree, stop and report both positions to the maintainer. Do
+not loop.
+
+## 5. Verify and hand off
+
+If steps 3 and 4 changed nothing, simplify's final suite run and handoff
+stand. Otherwise run the full local suite from step 1 on the final tree
+and record the tree hash the way `/code` does. Report:
+
+```markdown
+## Review report
+
+- Change: issue, base `<SHA>`, reviewer model, rounds used
+- Simplify: what it applied, in one line each, or none
+- Fixed: each must-fix by ID, and how
+- Rejected: each finding with its evidence, or none
+- Decisions: what waits for the maintainer, or none
+- Follow-ups: each one, with any `/define` draft, or none
+- Out of plan: diff lines no plan step explains, or none
+- Checks: each command run on the final tree, with its result
+- Not reviewed: paths, features or targets not covered
+```
+
+End with a `## Handoff to /merge` block, following `/code`'s rules for
+each line. `Tested tree` and `Checks` come from this step. The status is
+**ready** only when no decision is open, no must-fix is unresolved and the
+suite passed on the final tree. Otherwise it is **blocked**, with the
+reason. Leave the change uncommitted.

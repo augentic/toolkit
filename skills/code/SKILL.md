@@ -1,9 +1,10 @@
 ---
 name: code
 description: >-
-  Review one GitHub issue against the code, agree a plan with the maintainer,
-  then code and verify the change ready for /merge. Use when the maintainer
-  invokes /code with an issue number, owner/repo#number, or issue URL.
+  Review one GitHub issue against the code and the repository's direction,
+  agree a plan with the maintainer, then code and verify the change ready
+  for /review and /merge. Use when the maintainer invokes /code with an
+  issue number, owner/repo#number, or issue URL.
 disable-model-invocation: true
 ---
 
@@ -11,10 +12,11 @@ disable-model-invocation: true
 
 `/code <issue>` starts a local planning session with the maintainer.
 If no GitHub issue reference is supplied, ask for one before starting.
-Claim the issue, review it, question whether it is worth doing, and present a
-plan with the issue changes it needs. **Wait for approval of that plan before
-editing the issue's text or implementing it.**
-The endpoint is an uncommitted change ready for [`/merge`](../merge/SKILL.md),
+Claim the issue, review it, question whether it is worth doing, place it in
+the repository's direction, and present a plan with the issue changes it
+needs. **Wait for approval of that plan before editing the issue's text or
+implementing it.**
+The endpoint is an uncommitted change ready for `/review` and then `/merge`,
 not a published or merged PR.
 
 ## 1. Read and claim the issue
@@ -53,12 +55,11 @@ gh issue view "$number" --repo "$repo" --json url,assignees,projectItems \
    `gh issue edit "$number" --repo "$repo" --add-assignee "@me"`.
 4. **Move it** unless its status is already the one the board's README gives
    to work someone has started, normally In progress. Find the board and read
-   its README as [`/define`](../define/SKILL.md) does under **Find the
-   board**, which sets `$owner` and `$board`. If no board links the
-   repository, say so and leave the claim at the assignment. The second
-   command below prints the Status field's ID and its options: set
-   `$status_field` and `$status_option` from it, and `$url` to the issue's
-   URL.
+   its README as `/define` does under **Find the board**, which sets `$owner`
+   and `$board`. If no board links the repository, say so and leave the claim
+   at the assignment. The second command below prints the Status field's ID
+   and its options: set `$status_field` and `$status_option` from it, and
+   `$url` to the issue's URL.
 
    ```sh
    project_id=$(gh project view "$board" --owner "$owner" --format json --jq .id)
@@ -109,13 +110,54 @@ Recommend closing, narrowing or deferring the issue, then **ask the maintainer
 whether to proceed** and wait for the answer before planning. If they choose
 to proceed, carry the concern into the plan and continue.
 
-Judge the **problem and the proposed fix separately**. Does the problem still
-exist? Does the proposed change fix its cause? Compare it with the strongest
-plausible alternative, including an existing facility or no change. Recommend
-one approach and explain the tradeoff. A decision that changes behaviour,
-scope or an **Accepted when** item is the maintainer's: put it to them in the
-plan, and never write your own choice into the issue. Surface blockers rather
-than silently broadening the work.
+### Place the issue in the direction
+
+Before judging the fix, read where this area is going:
+
+- The issue's parent Goal, its sibling sub-issues and its dependencies.
+- Open issues and pull requests that touch the same files or symbols:
+  `gh search issues --repo "$repo" "<path or symbol>" --state open` and
+  `gh pr list --repo "$repo" --search "<path or symbol>"`.
+- Any RFC under `design/` that covers the area, and the Planned CLI
+  transition in `AGENTS.md`.
+- The `AGENTS.md` Map, dependency direction and Invariants for each crate
+  the fix touches.
+
+If the area is due to be retired or replaced, lead with that, as for code
+`emery roadmap` holds before #602. A fix there needs a reason to outlive the
+replacement. Recommend narrowing or deferring it, and ask the maintainer
+whether to proceed, as above.
+
+### Find the cause, not the site
+
+Name the rule that produced the problem: an invariant, a module's concern,
+or a missing type, not just the line where it showed. Then check:
+
+- **History.** Run `git log --oneline -- <paths>` and read closed issues for
+  earlier fixes of the same kind. A second fix in the same place is evidence
+  that the cause is somewhere else.
+- **Siblings.** Search for the same pattern at other call sites. List each
+  one and whether it has the same defect.
+- **Shape.** Would the fix add a special case for one caller in shared code,
+  a flag threaded through layers, a conversion back and forth, a suppressed
+  lint, or a second way to do one thing? These are the `simplify` skill's
+  depth lens and the `design` skill's rules 6 and 11. Each is a sign of a
+  patch-forward fix.
+- **Layer.** Does the fix sit in the crate the Map gives that concern, and
+  does it keep the dependency direction?
+
+### Judge the problem and the fix separately
+
+Does the problem still exist? Does the proposed change fix its cause? Compare
+it with the strongest plausible alternative, including an existing facility
+or no change. That comparison must include the fix at the cause, even when
+you recommend a narrower one; give its real cost. If the fix at the cause is
+bigger than the issue, propose it as a series of small pull requests
+(`design` rule 5), not a rewrite in this one. Recommend one approach and
+explain the tradeoff. A decision that changes behaviour, scope or an
+**Accepted when** item is the maintainer's: put it to them in the plan, and
+never write your own choice into the issue. Surface blockers rather than
+silently broadening the work.
 
 ## 3. Plan, with the issue changes it needs
 
@@ -124,10 +166,27 @@ issue is edited once and only after they agree:
 
 - **Decisions.** Each open decision first, with your recommendation and one
   reason. The plan assumes the recommendations, and approving it accepts them.
+- **Fit.** Where the change sits in the repository, in four parts:
+  - *Where it lives*: the crate and module, and why, by the Map.
+  - *Promises touched*: each invariant or documented promise the change
+    touches, and how it keeps it. This is the `design` skill's write mode,
+    done at planning time rather than while coding.
+  - *Classification*, exactly one of:
+    - **at the cause**: the change removes the condition that produced the
+      problem.
+    - **local by design**: the site is the cause, and it is contained. Say
+      why.
+    - **patch-forward, accepted**: a narrower fix now, with the reason, and
+      a `/define` draft of the follow-up that fixes the cause.
+  - *Siblings*: fixed in this change, or listed in the follow-up.
+
+  A patch-forward fix happens only when the maintainer approves it in this
+  plan, never by default. A structural fix beyond the issue's scope is a
+  decision, not something to add quietly.
 - **Issue changes.** What the issue needs before it can stand as the plan's
   reference: stale facts corrected, agreed decisions folded in, and acceptance
-  criteria made testable. Prepare them with [`/define`](../define/SKILL.md) but
-  do not post yet. Show what changes, or say the issue stands as written.
+  criteria made testable. Prepare them with `/define` but do not post yet.
+  Show what changes, or say the issue stands as written.
 - **Steps.** For each, the behaviour to change, the affected files or crates,
   and the test or other observable result that proves it. Cover every
   **Accepted when** item as the issue changes leave it, including docs,
@@ -140,8 +199,8 @@ issue is edited once and only after they agree:
 End with the issue link, the `main` SHA reviewed, and a request to approve or
 revise the plan. An open dependency blocks the plan: say so instead of asking
 for approval. Do not start coding while a decision or dependency is open.
-Approval covers the issue changes and this implementation, not publication or
-landing.
+Approval covers the issue changes, any follow-up issue the Fit section
+drafts, and this implementation, not publication or landing.
 
 ## 4. Update the issue
 
@@ -150,9 +209,10 @@ normal invocation includes this edit. Honour a narrower request such as
 “review only” without writing to GitHub.
 Re-read the body before editing so you don't overwrite a collaborator's changes.
 Update it in place, briefly comment on what changed and why, and verify the
-saved body. If it already stands as written, leave it alone. Don't change
-labels, board state or assignments as a side effect: step 1's claim is the
-only change this skill makes to them.
+saved body. If it already stands as written, leave it alone. For an approved
+patch-forward fix, open its follow-up issue with `/define` now and link it
+from this issue. Don't change labels, board state or assignments as a side
+effect: step 1's claim is the only change this skill makes to them.
 
 ## 5. Implement and verify
 
@@ -170,17 +230,18 @@ implementation or weaken a criterion to make the change pass. Note incidental
 drift, such as a moved line, for the PR description and carry on. If new
 evidence changes the fix or an acceptance criterion, stop and raise it with
 the maintainer in this thread, then return to step 3 with their decision.
-If they can't decide now, stop and record the blocker where the repository's
-`AGENTS.md` says to, or in this thread if it doesn't say. Never put private
-advisory details in a public issue or PR.
+**A special case, flag or extra layer that the plan's Fit section did not
+name is such evidence.** If they can't decide now, stop and record the
+blocker where the repository's `AGENTS.md` says to, or in this thread if it
+doesn't say. Never put private advisory details in a public issue or PR.
 
-Review the final diff against the approved scope. Then **run the repository's
-full local suite on the final tree before reporting**: the command `AGENTS.md`
-names for verifying an implementation, which is `make ci` in repositories that
-use the toolkit's shared tasks. Focused checks while iterating don't replace
-it. Running it is this skill's job, not `/merge`'s: `/merge` publishes these
-results and leaves later verification to PR CI. If the suite can't run, say
-exactly why and which checks ran instead.
+Review the final diff against the approved scope and Fit section. Then **run
+the repository's full local suite on the final tree before reporting**: the
+command `AGENTS.md` names for verifying an implementation, which is `make ci`
+in repositories that use the toolkit's shared tasks. Focused checks while
+iterating don't replace it. Running it is this skill's job, not `/merge`'s:
+`/merge` publishes these results and leaves later verification to PR CI. If
+the suite can't run, say exactly why and which checks ran instead.
 
 Fix failures caused by this change or covered by its approved scope, then
 rerun the suite on the final tree. If a failure appears unrelated, compare the
@@ -188,7 +249,7 @@ same check under the same conditions on the clean base. Record both revisions
 and results; do not extend the change to fix the base. If the cause is unclear,
 stop and ask.
 
-## 6. Hand off to `/merge`
+## 6. Hand off to `/review` and `/merge`
 
 Once the suite has run on the final tree, record that tree. This reads the
 working tree through a temporary index, so it changes neither the index nor
@@ -207,8 +268,8 @@ rm -f "$tmp_index"
 anything changed after the suite ran. If you edit a file afterwards, rerun
 the suite and record the tree again.
 
-End your report with this block, under this exact heading, so `/merge` can
-find it from another thread:
+End your report with this block, under this exact heading, so `/review` and
+`/merge` can find it from another thread:
 
 ```markdown
 ## Handoff to /merge
@@ -218,6 +279,7 @@ find it from another thread:
 - Topic branch: `<name>`
 - Tested tree: `<hash>`
 - Status: ready
+- Fit: at the cause, local by design, or patch-forward with its follow-up issue
 - Checks: each command run on the tested tree, with its result
 - Accepted when: each item this PR owns, with its evidence
 - Later PRs: the items agreed for later PRs, or none
@@ -233,5 +295,6 @@ locally**, with the evidence or reason. Neither is a pass; CI must check the
 published commit.
 
 Leave the issue open and the changes uncommitted. The maintainer can invoke
-`/merge` separately to publish and follow remote CI and reviews. Local checks
-alone do not establish that GitHub will allow a merge.
+`/review` to simplify and independently review the change, then `/merge` to
+publish it and follow remote CI and reviews. Local checks alone do not
+establish that GitHub will allow a merge.
