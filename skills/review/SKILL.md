@@ -41,8 +41,10 @@ reported, not fixed. Its baseline is the repository's full local suite:
 the command `AGENTS.md` names for verifying an implementation, which is
 `make ci` in repositories that use the toolkit's shared tasks. If it names
 none, run the checks CI runs and say which. A run recorded in the handoff,
-with no edit since, serves. If the baseline fails, stop: the change is not
-ready for review.
+with no edit since, serves. A failure the handoff records as **also fails
+on base**, or a suite it records as **not run locally**, carries into the
+report and handoff as `/code` reported it. Any other baseline failure
+stops the review: the change is not ready for one.
 
 Keep its report. Pass the bugs it lists under "Seen and left" to the
 reviewer as leads, and its skipped findings so the reviewer does not raise
@@ -52,7 +54,9 @@ them again.
 
 Start one helper agent as the reviewer. It must be read-only and work in
 its own copy of the checkout, so it can neither change the work under
-review nor see edits made after it starts. Use the session's reviewer
+review nor see edits made after it starts. `/code` leaves the change
+uncommitted, so the copy must hold this working tree exactly, staged,
+unstaged and untracked files included. Use the session's reviewer
 profile where it has one. Run it on the model the maintainer names, or
 else the one the session configures for review. That model must not be
 the one that wrote the code, because a reviewer on the author's model
@@ -65,10 +69,13 @@ The reviewer does not inherit this conversation. Give it a self-contained
 prompt with:
 
 - the repository, the base SHA, and the commands that show the change
-  (`git diff <base>` and `git status --short`)
+  (`git diff <base>` and `git status --short`), with their output in this
+  checkout, so the reviewer can confirm its copy holds the same change
+  before judging it, and stop and say so if it does not
 - the issue link, its **Accepted when** items, and the approved plan,
   pasted in full
-- the simplify report's leads and skipped findings
+- the simplify report's applied findings, its leads and its skipped
+  findings
 - the rubric below, pasted in full
 
 ### Rubric
@@ -76,8 +83,9 @@ prompt with:
 Judge the change against these standards, in this order:
 
 1. **Agreement.** The issue's **Accepted when** items and the plan's
-   steps and decisions. Every line of the diff must trace to a plan step.
-   A line that does not is a finding.
+   steps and decisions. Every line of the diff must trace to a plan step,
+   or to a finding the simplify report lists as applied. A line that
+   traces to neither is a finding.
 2. **Repository rules.** `AGENTS.md` and the docs it links: its
    invariants, code style and testing rules, and its map of modules or
    crates with their dependency direction, wherever the repository states
@@ -151,7 +159,7 @@ and record the tree hash the way `/code` does. Report:
 - Rejected: each finding with its evidence, or none
 - Decisions: what waits for the maintainer, or none
 - Follow-ups: each one, with any `/define` draft, or none
-- Out of plan: diff lines no plan step explains, or none
+- Out of plan: diff lines no plan step or applied simplification explains, or none
 - Checks: each command run on the final tree, with its result
 - Not reviewed: paths, features or targets not covered
 ```

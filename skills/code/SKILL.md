@@ -210,9 +210,11 @@ normal invocation includes this edit. Honour a narrower request such as
 Re-read the body before editing so you don't overwrite a collaborator's changes.
 Update it in place, briefly comment on what changed and why, and verify the
 saved body. If it already stands as written, leave it alone. For an approved
-patch-forward fix, open its follow-up issue with `/define` now and link it
-from this issue. Don't change labels, board state or assignments as a side
-effect: step 1's claim is the only change this skill makes to them.
+patch-forward fix, open its follow-up issue with `/define` now, which sets
+that issue's labels, parent and board place, and link it from this issue.
+Otherwise don't change labels, board state or assignments as a side
+effect: step 1's claim is the only change this skill makes to those of the
+issue being coded.
 
 ## 5. Implement and verify
 
