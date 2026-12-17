@@ -192,8 +192,8 @@ issue is edited once and only after they agree:
   Show what changes, or say the issue stands as written.
 - **Steps.** For each, the behaviour to change, the affected files or crates,
   and the test or other observable result that proves it. Cover every
-  **Accepted when** item as the issue changes leave it, including docs,
-  generated files and release notes where applicable. If this is one PR in an
+  **Accepted when** item as the issue changes leave it, including docs and
+  generated files. Leave `RELEASES.md` to release preparation. If this is one PR in an
   agreed series, identify the items it owns and those explicitly assigned to
   later PRs. Every step traces to an **Accepted when** item or an agreed
   decision. Cut any other step, or raise it as a decision.

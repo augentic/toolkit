@@ -62,15 +62,6 @@ runs:
           | jq -r '.packages[0].version')
         echo "version=$version" >> "$GITHUB_OUTPUT"
 
-    - name: Update RELEASES.md heading
-      if: ${{ inputs.increment != 'none' }}
-      shell: bash
-      env:
-        VERSION: ${{ steps.read.outputs.version }}
-      run: |
-        set -euo pipefail
-        sed -i "1 s/^.*$/## $VERSION/" RELEASES.md
-
     - name: Commit
       if: ${{ inputs.increment != 'none' }}
       shell: bash

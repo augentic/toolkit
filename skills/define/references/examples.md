@@ -44,7 +44,7 @@ Give the default backend a limit for each wait a request can leave unset: the fi
 **Scope**
 
 - Touches: `omnia-wasi-http` (`crates/wasi-http/src/default_impl.rs` and `crates/wasi-http/tests/http.rs`), `test-programs` (`crates/test-programs/programs/http/outgoing_timeout.rs`), and `docs/reference/configuration.md`.
-- Conflict files: `RELEASES.md`. No dependency is added, so `Cargo.lock` is untouched. No guest program is added, so the generated `[[example]]` list in `crates/test-programs/Cargo.toml` does not change.
+- Conflict files: none. No dependency is added, so `Cargo.lock` is untouched. No guest program is added, so the generated `[[example]]` list in `crates/test-programs/Cargo.toml` does not change.
 - Lands in: omnia, for 0.39.0. Depends on nothing.
 - Checked at: omnia `99578177`, with `wasmtime-wasi-http` 51.0.0 and `reqwest` 0.13.5 as its `Cargo.lock` pins them.
 
@@ -53,9 +53,6 @@ Give the default backend a limit for each wait a request can leave unset: the fi
 - `http_outgoing_timeout`, the HTTP suite's test of outbound timeouts in `crates/wasi-http/tests/http.rs`, runs over `HttpDefault` with both defaults lowered to 200 milliseconds. Its guest, `crates/test-programs/programs/http/outgoing_timeout.rs`, also sends its two stalled requests, a reply that never comes and a body that stops short, with no timeouts of their own. Each fails with `connection-read-timeout`, the short body's eight bytes arriving first. The local server accepted four connections, so every timeout fired on a connection it held. The test bounds its own wait, so without the fix it fails at that bound rather than hanging.
 - `zero_connect_timeout`, in the same suite, becomes `zero_outgoing_timeouts`. It loads `0` for each of `HTTP_CONNECT_TIMEOUT`, `HTTP_FIRST_BYTE_TIMEOUT_MS` and `HTTP_BETWEEN_BYTES_TIMEOUT_MS` through `ConnectOptions::load_from`, and gets an error naming the variable. Unset, the three are 10 seconds, 10,000 milliseconds and 60,000 milliseconds. It fails without the fix.
 - `docs/reference/configuration.md` lists both settings beside `HTTP_CONNECT_TIMEOUT`, each with its default, that `0` is refused, and that a request's own timeout overrides it.
-- The unreleased 0.39.0 section of `RELEASES.md` lists the two settings under Added. Under Changed, it records:
-  - that a request that sets no timeout fails with `connection-read-timeout` past them, which the SDK reports as `unavailable`, so a long poll, a slow upload or a quiet stream sets its own;
-  - that `ConnectOptions` has new fields, as the entry for the new `ServerOptions` fields does.
 - `cargo nextest run -p omnia-wasi-http --all-features`, `cargo clippy --all-features`, `cargo clippy -p test-programs --lib --bins --examples --all-features --target wasm32-wasip3`, and `cargo +nightly fmt --all --check` pass.
 
 **Detail**
@@ -106,7 +103,7 @@ Give the default backend a limit for each wait a request can leave unset: the fi
 
 **Ordering**
 
-- #547 also edits `docs/reference/configuration.md` and `RELEASES.md`, so whichever lands second rebases on the other.
+- #547 also edits `docs/reference/configuration.md`, so whichever lands second rebases on the other.
 
 **Source**
 
@@ -131,7 +128,7 @@ From omnia#516, a bug where a zero connect timeout passes startup and then fails
 
 - A test in `crates/wasi-http/tests/http.rs` loads `HTTP_CONNECT_TIMEOUT=0` through `ConnectOptions::load_from` and gets an error naming `HTTP_CONNECT_TIMEOUT`. It fails without the fix.
 - Unset, the timeout is still 10 seconds.
-- The configuration reference says `0` is refused. `RELEASES.md` records under 0.39.0's "Changed" that `HTTP_CONNECT_TIMEOUT=0` fails startup, and that `connect_timeout` is a `NonZeroU64`.
+- The configuration reference says `HTTP_CONNECT_TIMEOUT=0` fails startup.
 - `cargo nextest run -p omnia-wasi-http --all-features`, `cargo clippy --all-features`, and `cargo +nightly fmt --all --check` pass.
 ```
 
@@ -139,7 +136,7 @@ Each item is checked without judgement:
 
 - The first names the suite, the entry point and the expected error, and says it fails without the fix.
 - The second pins the default, so the fix cannot change it by accident.
-- The third names the docs page, the release-notes section and what it records.
+- The third names the docs page and what it records.
 - The last lists the exact commands for the crate the fix touches.
 
 ## Accepted when for a removal
@@ -160,7 +157,6 @@ Checking either means rereading the issue's tables to find the names. For its fi
 - `rg -F 'for Box<dyn' crates/wasi-vcs/src crates/wasi-model/src` finds nothing.
 - `rg -w 'fn selector' crates/omnia/src` finds nothing.
 - `rg -F -e 'Box<dyn VcsClient>' -e 'Box<dyn ModelClient>'` finds nothing in omnia-backends, omnia-exemplar, emery, emery-adapters or r9k-omnia.
-- In `RELEASES.md`, 0.39.0's Changed section has a "Removed:" line naming `Runtime::registry_config`, `RuntimeParts::registry_config`, `Deployment::selector`, and the `VcsClient` and `ModelClient` impls for a boxed client.
 - `cargo nextest run -p omnia-core -p omnia -p omnia-wasi-vcs -p omnia-wasi-model --all-features`, `make lint`, and `cargo +nightly fmt --all --check` pass.
 ```
 

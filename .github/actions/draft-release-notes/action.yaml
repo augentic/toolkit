@@ -1,0 +1,96 @@
+name: Draft release notes
+description: Upload a reviewable draft from merged pull requests, or let release preparation use GitHub's notes.
+
+inputs:
+  previous-tag:
+    description: Tag at the start of the range, empty for the first release.
+    required: true
+
+outputs:
+  drafted:
+    description: Whether a draft was uploaded.
+    value: ${{ steps.upload.outcome == 'success' }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install Copilot CLI
+      id: cli
+      if: inputs.previous-tag != ''
+      continue-on-error: true
+      shell: bash
+      run: npm install -g @github/copilot@1.0.91
+
+    - name: Release notes instructions
+      id: instructions
+      shell: bash
+      run: |
+        path=.github/release-notes-instructions.md
+        if [ ! -f "$path" ]; then
+          path="$GITHUB_ACTION_PATH/../../release-notes-instructions.md"
+        fi
+        echo "path=$path" >> "$GITHUB_OUTPUT"
+
+    - name: Draft
+      id: draft
+      if: steps.cli.outcome == 'success'
+      continue-on-error: true
+      uses: github/copilot-release-notes@29ba181a86b88f3acee62a03369033edfa982ab9 # v1.0.3
+      with:
+        base-ref: ${{ inputs.previous-tag }}
+        head-ref: ${{ github.sha }}
+        instructions: ${{ steps.instructions.outputs.path }}
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+
+    - name: Accept the draft
+      id: accept
+      if: steps.draft.outcome == 'success'
+      shell: bash
+      env:
+        PREVIOUS_TAG: ${{ inputs.previous-tag }}
+        NOTES: ${{ steps.draft.outputs.release-notes }}
+        ENTRIES: ${{ steps.draft.outputs.release-notes-json }}
+        UNCERTAIN: ${{ steps.draft.outputs.uncertain-entries }}
+        SKIPPED: ${{ steps.draft.outputs.skipped-prs }}
+      run: |
+        set -euo pipefail
+        # An entirely uncertain draft still needs the publication gate.
+        if ! jq -es 'any(.[]; type == "array" and length > 0)' <<< "$ENTRIES $UNCERTAIN" >/dev/null ||
+           ! grep -q '[^[:space:]]' <<< "$NOTES" || grep -qE '^(## |---)' <<< "$NOTES"; then
+          echo "::warning::Empty or malformed draft; using GitHub-generated notes"
+          exit 0
+        fi
+        printf '%s\n' "$NOTES" > "$RUNNER_TEMP/draft.md"
+        # Check the integration history, not the individual commits inside
+        # a merge. A missing PR number also hides the change from Copilot.
+        jq -r '.[].pr' <<< "$ENTRIES $UNCERTAIN $SKIPPED" > "$RUNNER_TEMP/accounted"
+        git log --first-parent --format='%h %s' "$PREVIOUS_TAG..$GITHUB_SHA" |
+          awk '
+            FILENAME != "-" { accounted[$1] = 1; next }
+            {
+              if (match($0, /\(#[0-9]+\)$/)) pr = substr($0, RSTART + 2, RLENGTH - 3)
+              else if (/^[0-9a-f]+ Merge pull request #[0-9]+ from /) pr = substr($5, 2)
+              else { print "- No PR number on commit " $1; next }
+              if (!(pr in accounted)) print "- No draft entry or skip reason for #" pr
+            }
+          ' "$RUNNER_TEMP/accounted" - > "$RUNNER_TEMP/missing"
+        if [ -s "$RUNNER_TEMP/missing" ]; then
+          echo "::warning::Review changes missing from the draft"
+          {
+            if ! grep -q '^### Needs Review' <<< "$NOTES"; then
+              printf '\n### Needs Review\n\n'
+            fi
+            cat "$RUNNER_TEMP/missing"
+          } >> "$RUNNER_TEMP/draft.md"
+        fi
+        echo 'accepted=true' >> "$GITHUB_OUTPUT"
+
+    - name: Upload the draft
+      id: upload
+      if: steps.accept.outputs.accepted == 'true'
+      uses: actions/upload-artifact@v7
+      with:
+        name: release-notes-draft
+        path: ${{ runner.temp }}/draft.md
+        if-no-files-found: error

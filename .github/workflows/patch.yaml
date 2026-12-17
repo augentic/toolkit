@@ -17,6 +17,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: read
   copilot-requests: write
 
 jobs:
@@ -43,7 +44,7 @@ jobs:
       pull-requests: read
       copilot-requests: write
     outputs:
-      drafted: ${{ steps.accept.outputs.drafted }}
+      drafted: ${{ steps.notes.outputs.drafted }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -62,66 +63,10 @@ jobs:
         id: current
         uses: ./.augentic/.github/actions/cargo-version
 
-      - name: Install Copilot CLI
-        id: cli
-        continue-on-error: true
-        run: npm install -g @github/copilot@1.0.91
-
-      - name: Release notes instructions
-        id: instructions
-        run: |
-          set -euo pipefail
-          path=.github/release-notes-instructions.md
-          if [ ! -f "$path" ]; then
-            path=.augentic/.github/release-notes-instructions.md
-          fi
-          echo "path=$path" >> "$GITHUB_OUTPUT"
-
-      - name: Draft
-        id: draft
-        if: steps.cli.outcome == 'success'
-        continue-on-error: true
-        uses: github/copilot-release-notes@29ba181a86b88f3acee62a03369033edfa982ab9 # v1.0.3
+      - id: notes
+        uses: ./.augentic/.github/actions/draft-release-notes
         with:
-          base-ref: v${{ steps.current.outputs.version }}
-          head-ref: ${{ github.sha }}
-          instructions: ${{ steps.instructions.outputs.path }}
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-
-      - name: Accept the draft
-        id: accept
-        env:
-          DRAFT_OUTCOME: ${{ steps.draft.outcome }}
-          NOTES: ${{ steps.draft.outputs.release-notes }}
-          ENTRIES: ${{ steps.draft.outputs.release-notes-json }}
-          DRAFT: ${{ runner.temp }}/draft.md
-        run: |
-          set -euo pipefail
-          fallback() {
-            echo "::warning::$1; the patch uses the notes GitHub generates"
-            echo "drafted=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          }
-          if [ "$DRAFT_OUTCOME" != success ]; then
-            fallback "the drafting step did not succeed ($DRAFT_OUTCOME)"
-          fi
-          if ! jq -e 'type == "array" and length > 0' <<< "$ENTRIES" > /dev/null 2>&1; then
-            fallback "no release notes were drafted"
-          fi
-          if grep -qE '^(## |---)' <<< "$NOTES"; then
-            fallback "the draft carries a section heading or a rule"
-          fi
-          printf '%s\n' "$NOTES" > "$DRAFT"
-          echo "drafted=true" >> "$GITHUB_OUTPUT"
-
-      - name: Upload the draft
-        if: steps.accept.outputs.drafted == 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          name: release-notes-draft
-          path: ${{ runner.temp }}/draft.md
-          if-no-files-found: error
+          previous-tag: v${{ steps.current.outputs.version }}
 
   # Increment patch version and update RELEASES.md
   # Push back to the release-<version> branch for review and publishing
@@ -182,7 +127,6 @@ jobs:
         with:
           release-type: patch
           version: ${{ steps.patch.outputs.version }}
-          previous-version: ${{ steps.patch.outputs.previous }}
           previous-tag: ${{ steps.previous.outputs.tag }}
           draft: ${{ runner.temp }}/draft/draft.md
 
