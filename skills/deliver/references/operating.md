@@ -111,7 +111,9 @@ post-cap correction on the same tree have different keys.
 
 1. Record the step's input as the slice's `revision` first: `schedule`
    dispatches nothing without one.
-2. Write the record as `prepared`, then send the step.
+2. Write the record as `prepared`, then send the step. Its expected
+   evidence is the [handoff packet](templates.md#handoff-packet) the
+   operation owes, and the step asks for it.
 3. Once the owner's thread shows it received the step, mark it `sent`.
 4. On the owner's result, mark it `returned`, read its
    [handoff packet](templates.md#handoff-packet) back, and record the
@@ -137,7 +139,9 @@ post-cap correction on the same tree have different keys.
   same owner, under the same key and within current authority and
   time, for one clarification of the evidence only. Never redispatch
   the operation. If the clarified packet still fails, log it and keep
-  the hold for a decision. No counter moves or resets.
+  the hold for a decision. The clarification moves and resets no
+  counter; a push, review round or verification read back still moves
+  its own.
 - **Obsolete events.** A result applies only to the record whose
   operation and input it names. A late result for an earlier step or
   head is logged, never written over the current record, and advances
@@ -168,7 +172,11 @@ post-cap correction on the same tree have different keys.
    then the full gate, then any expensive proof such as a live run.
    Cheap runs never replace the repository's full suite. Any change to
    the candidate invalidates the results it affects: rerun them and any
-   review or retest of the old tree. See [Live work](#live-work).
+   retest of the old tree. A change to reviewed code is reviewed within
+   `/review`'s remaining rounds, or else as the post-cap step in
+   [caps and clocks](autonomy.md#caps-and-clocks), never in a third
+   round. A `/merge` repair or a wording-only fix follows its runbook and
+   needs only the checks it affects. See [Live work](#live-work).
 3. **Review.** As soon as the handoff is verified, the implementer runs
    `/review`, which starts a fresh, isolated, read-only reviewer on the
    exact tested tree, using a model different from the author's. Verify
@@ -227,9 +235,10 @@ alone. Reconcile before unblocking dependants.
 ## Issue links
 
 Use `Closes #N` (or `Closes owner/repo#N`) only for an issue the PR
-resolves, every acceptance check shown. An agreed evidence-only PR closes
-its evidence issue and names the larger issue it partly addresses with
-`Part of #N`, which is only a mention. After creating or editing a PR,
+resolves: every acceptance check shown, and no known limitation the
+maintainer hasn't accepted. Otherwise use `Part of #N`, which is only a
+mention. An agreed evidence-only PR closes its evidence issue and names
+the larger issue it partly addresses with `Part of`. After creating or editing a PR,
 check `closingIssuesReferences` against the expected repository and
 number, and stop before landing on a missing or unintended link.
 
@@ -241,7 +250,8 @@ number, and stop before landing on a missing or unintended link.
 - **Before landing.** The owner checks the candidate's docs and PR text
   for claims still marked pending, or contradicting the evidence, that
   landing would leave stale. It updates the wording and links it may
-  edit. The supervisor then rechecks `closingIssuesReferences`.
+  edit. The supervisor then rechecks `closingIssuesReferences`, and holds
+  the landing on a closing link to an issue with an unaccepted limitation.
 - **Limitations.** An issue whose checks pass with a known limitation is
   complete only on the maintainer's explicit acceptance of it, recorded
   with its time. Acceptance is a decision, not write authority: closing

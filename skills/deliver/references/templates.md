@@ -59,6 +59,11 @@ Results: <each check and the exact tree or head it ran on: pass, fail, not run>
 Pending and limits: <what is not yet shown, and why>
 ```
 
+A `## Handoff to /merge` block from `/code` or `/review` supplies Base,
+Candidate (its Tested tree) and Results (its Checks). For uncommitted
+work, the owner adds the changed files and a hashed binary diff as the
+rebuild.
+
 Any other return (a plan, a blocked step, a step that produced no
 candidate) names its key and operation and the evidence that operation
 owes: the plan or its link, the blocker and what shows it, or why no
