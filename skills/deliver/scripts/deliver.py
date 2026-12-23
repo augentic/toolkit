@@ -436,7 +436,10 @@ def critical_path(plan, within=None, among=None):
     only delay verification.
     """
     p = Plan(plan)
-    names = set(within) if within is not None else set(among or p.slices)
+    if within is not None:
+        names = set(within)
+    else:
+        names = set(among) if among is not None else set(p.slices)
     memo, unknown = {}, set()
 
     def own(sid):

@@ -205,6 +205,17 @@ class CriticalPath(unittest.TestCase):
         self.assertEqual(deliver.critical_path(load("minimal.plan.json")),
                          {"path": ["bench"], "hours": 6.0, "unestimated": []})
 
+    def test_nothing_in_scope(self):
+        # optional slices nothing needs are never on the critical path
+        plan = load("minimal.plan.json")
+        plan.update(authorizations={}, milestones=[], deps=[])
+        for s in plan["slices"]:
+            s.update(required=False, phase="todo")
+        result = deliver.schedule(plan)
+        self.assertEqual(result["not_scheduled"], ["fix", "adopt", "bench", "docs"])
+        self.assertEqual(result["critical_path"],
+                         {"path": [], "hours": 0.0, "unestimated": []})
+
     def test_start_edge_serializes(self):
         # bench may not start before pilot lands; count overlaps pilot
         plan = load("outcome-520.plan.json")
