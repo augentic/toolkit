@@ -8,6 +8,7 @@ Shared runbooks for working on Augentic's repositories.
 | `design` | Design rules, an audit across all crates in a repository, and a separate cross-repository design review. |
 | `docs` | Rules for developer documentation, and an audit of accuracy, coverage and organisation across all pages. |
 | `define` | Drafts or revises a GitHub issue. |
+| [deliver](deliver/SKILL.md) | Coordinates the required sub-issues of one GitHub Outcome across repositories and verifies its exit criteria. |
 | `code` | Claims an issue, reviews it, agrees a plan with the maintainer, then codes and verifies the change. |
 | `simplify` | Removes duplication, needless abstraction, dead code and wasted work from the current change, a crate or the whole repository, and proves behaviour is unchanged. |
 | `review` | Simplifies the change `/code` made, has a fresh reviewer judge it against its issue, plan and the repository's rules, fixes only what must be fixed, and refreshes the handoff for `/merge`. |
@@ -21,10 +22,13 @@ Toolkit and the Omnia and Emery repositories check in the same wrappers under
 and the quality skills `comments`, `tests`, `docs` and `design`. Each
 wrapper reads its canonical
 runbook from toolkit's `main` at invocation time. No separate install is
-needed. Repository-specific rules still live in each repository's `AGENTS.md`.
+needed. `/deliver` is opt-in: a repository offers it when it checks in
+`.agents/skills/deliver/SKILL.md`, so look for that file rather than a
+list here. Repository-specific rules still live in each repository's `AGENTS.md`.
 
 To adopt these skills in another repository, copy toolkit's
 [define](../.agents/skills/define/SKILL.md),
+[deliver](../.agents/skills/deliver/SKILL.md),
 [code](../.agents/skills/code/SKILL.md),
 [simplify](../.agents/skills/simplify/SKILL.md),
 [review](../.agents/skills/review/SKILL.md),
@@ -36,7 +40,7 @@ To adopt these skills in another repository, copy toolkit's
 give the repository's `AGENTS.md` the rules below.
 Update procedures in the canonical runbooks under `skills/`, not the wrappers.
 
-The `/define`, `/code`, `/simplify`, `/review` and `/merge` wrappers stop when they
+The `/define`, `/deliver`, `/code`, `/simplify`, `/review` and `/merge` wrappers stop when they
 cannot read their runbook. A quality wrapper loads in the middle of other work, so when it
 cannot read its runbook it says so and the agent follows the repository's own
 rules alone. An audit or design review stops.
@@ -51,6 +55,7 @@ most: without them every `/merge` stops to ask.
 |---|---|---|
 | That invoking `/merge` or **Merge Changes** authorizes committing the thread's work, pushing its topic branch and opening or updating its PR | `/merge` | Stops for separate authorization. |
 | The checks that must pass on a PR head, and the informational ones | `/merge` | Asks which checks gate the PR. |
+| The verification and landing rules in each participating repository | `/deliver` | Holds the affected step and continues independent work. |
 | The full local suite that verifies an implementation | `/code`, `/simplify`, `/review` | Says the suite did not run and which checks ran instead. |
 | Where to record a blocker when a decision must wait | `/code` | Records it in the thread. |
 | The glossary | `/define`, `/docs` | Explains each term where it uses it. |
@@ -108,6 +113,12 @@ Run `npx skills update` later to pick up changes.
 
 Use `/define` to draft or revise an issue, `/code <issue>` to work on
 one, `/review` to check the result, and `/merge` to submit it.
+
+Use `/deliver owner/repo#123 --plan-only` to preview the required
+sub-issues of one Outcome without claiming work. For execution, omit
+`--plan-only` and include the [session mandate](deliver/references/autonomy.md#mandate).
+The Outcome defines scope. A board can help prioritize its issues but
+cannot add work to the delivery.
 
 `/code` first claims its issue: it assigns the issue to you and moves it to
 In progress on its board, leaving alone whichever you have already done. It

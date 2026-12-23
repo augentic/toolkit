@@ -1,0 +1,11 @@
+{
+  "schema": "deliver-snapshot/1",
+  "source": { "kind": "outcome", "ref": "acme/engine#10", "title": "synthetic", "state": "OPEN" },
+  "issues": [
+    { "ref": "acme/engine#11", "state": "CLOSED", "state_reason": "COMPLETED", "blocked_by": [] },
+    { "ref": "acme/adapters#21", "state": "OPEN", "blocked_by": [{ "ref": "acme/engine#11", "state": "CLOSED" }] },
+    { "ref": "acme/adapters#22", "state": "OPEN", "blocked_by": [{ "ref": "acme/engine#12", "state": "OPEN" }] },
+    { "ref": "acme/engine#12", "state": "OPEN", "blocked_by": [] },
+    { "ref": "acme/engine#14", "state": "OPEN", "blocked_by": [] }
+  ]
+}
