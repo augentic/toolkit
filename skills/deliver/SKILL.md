@@ -120,8 +120,8 @@ flowchart TD
 - [operating.md](references/operating.md): transitions, dispatch records,
   gates, integration, live work, landing, watchdog, recovery.
 - [templates.md](references/templates.md): plan, acceptance and evidence
-  matrix, mandate record, private delivery state, exception log, final
-  report.
+  matrix, handoff packet, mandate record, private delivery state,
+  exception log, final report.
 - [simulations.md](references/simulations.md): events and the expected
   next action, checked against the helper.
 - [retrospective.md](references/retrospective.md): the post-session

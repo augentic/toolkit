@@ -29,13 +29,45 @@ Approved by the implementer: <decisions and challenges, or "provisional: not app
 ## Acceptance and evidence matrix
 
 One row per exit criterion or acceptance check, fixed before work starts.
-Include each refusal, unchanged state and negative control.
+Include each refusal, unchanged state and negative control. **Collection**
+is filled before any experiment or spend ([readiness](autonomy.md#missing-evidence)).
 
 ```markdown
-| Criterion | Slice | Expected (fixed before build) | Evidence (link, revision) | Result | Gap |
-| --- | --- | --- | --- | --- | --- |
-| <criterion> | <id> | <observable result> | <run, PR, commit> | pass/fail/not run/no candidate | <human evidence needed, or none> |
+| Criterion | Slice | Expected (fixed before build) | Collection (method, owner, available, when) | Evidence (link, revision) | Result | Gap |
+| --- | --- | --- | --- | --- | --- | --- |
+| <criterion> | <id> | <observable result> | <how measured; who; ready/missing; before, during or after the run> | <run, PR, commit> | pass/fail/not run/no candidate | <human evidence needed, or none> |
 ```
+
+## Handoff packet
+
+Every owner's result and every review request carries one, under its
+dispatch key. The supervisor holds an incomplete or stale one
+([dispatch records](operating.md#dispatch-records)).
+
+A packet that bears a candidate (an implementation, correction, retest,
+review request or `/merge` handoff) must let anyone rebuild it and bind
+every result to it:
+
+```markdown
+## Handoff: <slice> <operation>, key <dispatch key>
+
+Base: <full SHA it was fetched at>
+Candidate: <tree SHA over the in-scope paths, untracked files included>
+Changed files: <every in-scope path: added (including untracked), modified, deleted>
+Rebuild: <a commit SHA, or a binary diff against the base with its hash; never a branch name alone>
+Results: <each check and the exact tree or head it ran on: pass, fail, not run>
+Pending and limits: <what is not yet shown, and why>
+```
+
+A `## Handoff to /merge` block from `/code` or `/review` supplies Base,
+Candidate (its Tested tree) and Results (its Checks). For uncommitted
+work, the owner adds the changed files and a hashed binary diff as the
+rebuild.
+
+Any other return (a plan, a blocked step, a step that produced no
+candidate) names its key and operation and the evidence that operation
+owes: the plan or its link, the blocker and what shows it, or why no
+candidate exists. It needs no tree or rebuild.
 
 ## Mandate record
 
@@ -78,7 +110,8 @@ The plan carries each slice's `revision`, `dispatch` record, `hold` and
 `counters` (review rounds and verifications per slice, windows and pushes
 per PR, each moved only by a completed corrective attempt), and the
 mandate's `limits` ([tools.md](tools.md#plan)). Also record the monitor
-ID and expiry, the mandate record, attempts per path, the membership
+ID and expiry, the checkpoint before each landing, the mandate record,
+attempts per path, the membership
 refreshes with `selection.joined`, each maintainer decision with its time,
 and the times and costs the [retrospective](retrospective.md) needs.
 Secrets never go here. Compact it after each change

@@ -111,10 +111,13 @@ post-cap correction on the same tree have different keys.
 
 1. Record the step's input as the slice's `revision` first: `schedule`
    dispatches nothing without one.
-2. Write the record as `prepared`, then send the step.
+2. Write the record as `prepared`, then send the step. Its expected
+   evidence is the [handoff packet](templates.md#handoff-packet) the
+   operation owes, and the step asks for it.
 3. Once the owner's thread shows it received the step, mark it `sent`.
-4. On the owner's result, mark it `returned`, read the result back, and
-   record the next phase or a hold.
+4. On the owner's result, mark it `returned`, read its
+   [handoff packet](templates.md#handoff-packet) back, and record the
+   next phase or a hold.
 
 - **Idempotent.** A `sent` record for the current key means the owner has
   the step: never send it again, even after compaction or a restart.
@@ -128,6 +131,17 @@ post-cap correction on the same tree have different keys.
   `lost`. Recover the result from its branch, PR, checks and thread, and
   resume the same owner. A push it made counts; never start a duplicate
   worker or open a second PR.
+- **Incomplete packets.** A packet missing what its
+  [kind](templates.md#handoff-packet) requires, whose candidate doesn't
+  rebuild, or whose results name another revision advances nothing
+  automatically. Read back what the owner did regardless: a push, PR or
+  check run counts, as for a lost result. Hold the slice and ask the
+  same owner, under the same key and within current authority and
+  time, for one clarification of the evidence only. Never redispatch
+  the operation. If the clarified packet still fails, log it and keep
+  the hold for a decision. The clarification moves and resets no
+  counter; a push, review round or verification read back still moves
+  its own.
 - **Obsolete events.** A result applies only to the record whose
   operation and input it names. A late result for an earlier step or
   head is logged, never written over the current record, and advances
@@ -154,13 +168,22 @@ post-cap correction on the same tree have different keys.
    Report partial or contested claims.
 2. **Test.** The implementer runs tests; the supervisor checks the evidence.
    Report actual scope (packages, features, filters and tests executed).
-   Verify through the affected tests, then the full gate; focused runs
-   don't replace the repository's full suite. See [Live work](#live-work).
+   Run the cheap checks first: fixtures, lint and the affected tests,
+   then the full gate, then any expensive proof such as a live run.
+   Cheap runs never replace the repository's full suite. Any change to
+   the candidate invalidates the results it affects: rerun them and any
+   retest of the old tree. A change to reviewed code is reviewed within
+   `/review`'s remaining rounds, or else as the post-cap step in
+   [caps and clocks](autonomy.md#caps-and-clocks), never in a third
+   round. A `/merge` repair or a wording-only fix follows its runbook and
+   needs only the checks it affects. See [Live work](#live-work).
 3. **Review.** As soon as the handoff is verified, the implementer runs
    `/review`, which starts a fresh, isolated, read-only reviewer on the
    exact tested tree, using a model different from the author's. Verify
    model identities; don't silently substitute. Pass the approved plan
-   and latest handoff intact. `/review` fixes confirmed must-fix
+   and latest handoff intact. Where the runbooks permit, an optional
+   review may overlap a slow gate, but only on the immutable tested
+   candidate the gate runs on. `/review` fixes confirmed must-fix
    findings and re-reviews once: two rounds at most.
    Must-fix findings left at the cap, and disagreements, come back to the
    supervisor with both positions, which follows
@@ -183,7 +206,9 @@ post-cap correction on the same tree have different keys.
    agreed evidence-only PR closes only its evidence issue.
 5. **Land.** Outside `/merge`, with separate landing authority, the
    supervisor rechecks PR identity, base, head, mergeability, approvals,
-   findings and `closingIssuesReferences`, then clears the head SHA. The
+   findings and `closingIssuesReferences`. It writes a durable checkpoint
+   of the private state (cleared head, expected merge tree, dependants
+   to retest), then clears the head SHA. The
    implementer merges guarded by it. A changed head invalidates green; for a moved
    base, send the affected gates back to their owners. If approval alone is
    missing, leave the PR open unless an override was authorized; then
@@ -196,7 +221,9 @@ post-cap correction on the same tree have different keys.
    supervisor checks that evidence, records the merge commit as the
    slice's `merged`, reports discrepancies rather than forcing closure, and
    dispatches newly unblocked work. Dependants on an `integration` edge
-   retest against that commit first.
+   retest against that commit first. A slice landing is intermediate:
+   report it as that slice's result, never as the Outcome's, and run
+   [recovery](#watchdog)'s checks before yielding.
 
 **Already merged.** If a PR merged before clearance, stop writes to it.
 Report retrospective evidence apart from premerge clearance: merge actor
@@ -207,11 +234,32 @@ alone. Reconcile before unblocking dependants.
 
 ## Issue links
 
-Use `Closes #N` (or `Closes owner/repo#N`) for the issue a PR resolves;
-`Part of #N` is only a mention. After creating or editing a PR, check
-`closingIssuesReferences` against the expected repository and number, and
-stop before landing on a missing or unintended link. After landing, check
-that unfinished parents stayed open.
+Use `Closes #N` (or `Closes owner/repo#N`) only for an issue the PR
+resolves: every acceptance check shown, and no known limitation the
+maintainer hasn't accepted. Otherwise use `Part of #N`, which is only a
+mention. An agreed evidence-only PR closes its evidence issue and names
+the larger issue it partly addresses with `Part of`. After creating or editing a PR,
+check `closingIssuesReferences` against the expected repository and
+number, and stop before landing on a missing or unintended link.
+
+- **Reconcile.** Before and after landing, and on any event, read back
+  links, issue state, edits, closures, PR text and any maintainer
+  acceptance with its time. A manual edit, close or reopen and an
+  external merge are facts to record, never to undo. Preserve links
+  others added.
+- **Before landing.** The owner checks the candidate's docs and PR text
+  for claims still marked pending, or contradicting the evidence, that
+  landing would leave stale. It updates the wording and links it may
+  edit. The supervisor then rechecks `closingIssuesReferences`, and holds
+  the landing on a closing link to an issue with an unaccepted limitation.
+- **Limitations.** An issue whose checks pass with a known limitation is
+  complete only on the maintainer's explicit acceptance of it, recorded
+  with its time. Acceptance is a decision, not write authority: closing
+  or editing the issue still needs its grant.
+- **After landing or a late acceptance.** Check that unfinished parents
+  stayed open, and update the private handoff and state. Never write to
+  a PR merged outside the delivery. Report discrepancies; never edit or
+  close an issue automatically.
 
 ## Engine and adapters without a release
 
@@ -297,6 +345,12 @@ work. Verify the next
 wake, record its ID and expiry, and renew it while work remains
 authorized. A wake never renews a deadline or grants authority.
 
+At startup, if the host may archive sessions automatically (an
+auto-archive setting, say), warn the maintainer once that archiving
+stops supervision, and that it may archive an active supervisor or its
+parent when a slice merges, not only when idle. Never read or change a
+setting unless asked.
+
 At startup, on every event or wake, after interruptions and **before
 yielding**:
 
@@ -333,11 +387,14 @@ Report by exception: a decision batch, a held gate, a cap, a loss of
 supervision, paused or the final report. Routine progress stays in the
 state, not in messages to the maintainer.
 
-**Recovery.** If the monitor and several workers vanish together, first
-check for an actual stop (a maintainer stop, cancelled session or expired
-mandate): report it and restart nothing. Otherwise recreate the monitor,
-rebuild state from the private file, GitHub and threads, and resume each
-worker in its own thread. Substitute only with consent.
+**Recovery.** On every resume and after each landing, first check for an
+actual stop (a maintainer stop or cancelled session), the mandate's
+expiry and that its authority still stands. If one fails, report it and
+restart nothing. An archived or interrupted session is no stop by
+itself. Otherwise, if the monitor is missing, restore it alone, even
+when every worker survived; never create a second one. If workers
+vanished too, rebuild state from the private file, GitHub and threads,
+and resume each in its own thread. Substitute only with consent.
 
 Cancel the monitor when all exit criteria are verified, the maintainer stops
 the delivery, or every remaining path needs external action. In the last
