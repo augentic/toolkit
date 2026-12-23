@@ -203,6 +203,16 @@ reproduction. Never fabricate, estimate or weaken it; record `[unknown]`
 until a genuine record arrives. A milestone is marked met only after its
 evidence links are read and confirmed; placeholders never unlock work.
 
+Before any experiment or spend, fill each matrix row's collection: the
+method, who collects it, whether it is available now and when it must be
+taken. A measurement taken only during a run (a meter, a timer, a trace)
+must be ready before that run starts. Close a gap before the spend, not
+after. Read each criterion's verb. One that says a result *can* be
+reproduced is met by showing the means against the landed revision:
+steps, inputs and tools checked to be available, with no second run. One
+that requires a reproduction needs its recorded result; the means alone
+are not one.
+
 - An issue completes on its own acceptance checks; the Outcome completes on
   its exit criteria.
 - Evidence isn't completion: a recorded run without its required

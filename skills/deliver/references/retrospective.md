@@ -20,6 +20,23 @@ or check run, a handoff. Write `[unknown]` for anything not observed,
 such as unmetered tokens or energy. Never estimate a cost or a duration
 to fill a gap.
 
+## Measures
+
+Record the same measures every session, so sessions compare:
+
+- elapsed time, split into active and waiting;
+- maintainer interventions;
+- review findings by cause;
+- verifications repeated on an unchanged tree, and the time they took;
+- peak disk;
+- assignments interrupted, and how many were recovered;
+- issues or slices reopened;
+- earlier recommendations validated, and those that failed.
+
+Keep a running total beside the earlier sessions' figures in the lessons
+file. Counts and times add up; a peak is the maximum, never a sum. A
+measure not observed stays `[unknown]`, in the totals too.
+
 ## Recommendations
 
 At most five, highest expected saving first: how often the cause
@@ -68,7 +85,8 @@ Method: deliver skill at <toolkit revision>; mandate <autonomous, limits>
 Wins: <what worked> — <evidence>
 Friction: <waits, rework, stalls, lost events, duplicated runs> — <evidence>
 Interventions: <each maintainer action; avoidable? what would have avoided it>
-Cost and time: <wall clock; hands-on minutes; per verified exit criterion; tokens or Wh, or [unknown]; disk peak>
+Cost and time: <wall clock; hands-on minutes; per verified exit criterion; tokens or Wh, or [unknown]>
+Measures: <active/waiting; interventions; review causes; repeated verifications and their time; disk peak; interrupted/recovered; reopened; validated/failed> (running total: <...>)
 
 | # | Cause (evidence) | Change (where) | Regression (guard) | Validation (next run) |
 | --- | --- | --- | --- | --- |
@@ -89,7 +107,8 @@ Method: deliver skill at <toolkit revision>; mandate autonomous, standard recove
 Wins: count landed 3h after dispatch with no repair push — dispatch count:planned:e1f, PR timeline
 Friction: pilot's /review waited 70 min after its /code handoff — dispatch pilot:implemented:9ab sent 70 min after the handoff returned
 Interventions: 1, the landing grant for bench, batched at 15:10; avoidable: the mandate named code and merge but not land
-Cost and time: 6h40 wall clock; hands-on 12 min; 3h20 per verified exit criterion; tokens [unknown]; disk peak 31 GB of 40
+Cost and time: 6h40 wall clock; hands-on 12 min; 3h20 per verified exit criterion; tokens [unknown]
+Measures: 4h10 active/2h30 waiting; 1 intervention; review causes 2 test scope, 1 docs; 1 repeated verification, 25 min; disk peak 31 GB of 40; interrupted 1/recovered 1; reopened 0; validated 1/failed 0 (running total over 2 sessions: 2 interventions, 2 repeated verifications taking 25 min plus [unknown] in session 1, disk peak 31 GB, reopened [unknown] in session 1)
 
 | # | Cause (evidence) | Change (where) | Regression (guard) | Validation (next run) |
 | --- | --- | --- | --- | --- |
@@ -108,7 +127,7 @@ A reader checks a retrospective with these statements. Each must hold.
 2. It is separate from the final report and repeats no delivery status
    beyond how the session ended.
 3. Every win, friction and intervention cites evidence; every unobserved
-   figure is `[unknown]`.
+   figure is `[unknown]`, and every [measure](#measures) appears.
 4. Every recommendation has a cause with evidence, a change with its
    home, a regression with its guard, and a validation a next run can
    measure.
