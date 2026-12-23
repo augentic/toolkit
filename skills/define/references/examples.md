@@ -179,9 +179,15 @@ The findings with no issue of their own, its decision's full case, and nine rule
 ```markdown
 Title: Declare how a runtime chooses its backends and components
 
-## Goal
+## Outcome
 
 Let a runtime built with omnia's runtime macro declare which compiled-in [backend](https://github.com/augentic/omnia/blob/main/docs/glossary.md#backend) connects at startup, what each [guest](https://github.com/augentic/omnia/blob/main/docs/glossary.md#guest) may reach, and which component serves an interface. Choosing a backend at startup, what a guest may reach, and where fetched packages are kept are done. Calls between processes and two backends behind one interface wait on upstream releases.
+
+## Exit criteria
+
+- A runtime connects the backend its startup settings name, from those compiled in.
+- A guest reaches only what its runtime declares for it.
+- A runtime serves an interface from a named component in place of a backend.
 
 ## Sub-issues
 
@@ -211,6 +217,7 @@ The findings with no issue of their own, each with its own Accepted when, the fu
 ```
 
 - The title starts with a verb and says what the plan delivers.
-- The goal says what is done and what waits, in plain words.
+- The outcome says what is done and what waits, in plain words.
+- Each exit criterion is a result anyone can show, so closing every sub-issue alone doesn't complete the parent.
 - Each sub-issue is one line: the link, what it does, and whether it is done or blocked.
 - The decision explains its one new term in a clause, since stacks are defined only in the agent instructions.

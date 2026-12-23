@@ -1,0 +1,38 @@
+{
+  "schema": "deliver-plan/1",
+  "outcome": "acme/engine#10",
+  "selection": {
+    "frozen_at": "synthetic",
+    "issues": ["acme/engine#11", "acme/adapters#21", "acme/adapters#22", "acme/engine#12"],
+    "excluded": ["acme/engine#13"],
+    "project_items": { "acme/engine#11": "PVTI_synthetic11" }
+  },
+  "budget": { "parallel": 2, "disk_gb": 30 },
+  "authorizations": { "claim": ["bench"], "code": ["fix", "adopt", "docs"], "merge": ["fix"] },
+  "milestones": [
+    { "id": "first-build", "title": "first build passes the independent probe", "met": false }
+  ],
+  "slices": [
+    { "id": "fix", "title": "engine fix", "repo": "acme/engine", "issues": ["acme/engine#11"],
+      "required": true, "phase": "reviewed", "revision": "tree-f1", "priority": 1,
+      "conflicts": ["engine:Cargo.lock"],
+      "estimate": { "hours": 2, "disk_gb": 8 } },
+    { "id": "adopt", "title": "adapters adopt the merged engine", "repo": "acme/adapters",
+      "issues": ["acme/adapters#21"], "required": true, "phase": "planned", "revision": "base-a1",
+      "priority": 2,
+      "conflicts": ["adapters:Cargo.lock"], "estimate": { "hours": 3, "disk_gb": 10 } },
+    { "id": "bench", "title": "benchmark experiment", "repo": "acme/adapters",
+      "issues": ["acme/adapters#22"], "required": true, "phase": "todo", "priority": 3,
+      "estimate": { "hours": 6, "disk_gb": 20 } },
+    { "id": "docs", "title": "lockfile tidy", "repo": "acme/engine", "issues": ["acme/engine#12"],
+      "required": "unknown", "phase": "planned", "priority": 4,
+      "conflicts": ["engine:Cargo.lock"], "estimate": { "hours": 1, "disk_gb": 2 } }
+  ],
+  "deps": [
+    { "slice": "adopt", "needs": "fix", "kind": "integration", "why": "pin the merged engine commit" },
+    { "slice": "bench", "needs": "first-build", "kind": "start",
+      "why": "the experiment starts only on a probed build" },
+    { "slice": "bench", "needs": "adopt", "kind": "land" },
+    { "slice": "bench", "needs": "adopt", "kind": "evidence", "why": "score only on the adopted pair" }
+  ]
+}

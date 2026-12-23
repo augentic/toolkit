@@ -114,7 +114,8 @@ to proceed, carry the concern into the plan and continue.
 
 Before judging the fix, read where this area is going:
 
-- The issue's parent Goal, its sibling sub-issues and its dependencies.
+- The issue's parent Outcome and its exit criteria, its sibling sub-issues
+  and its dependencies.
 - Open issues and pull requests that touch the same files or symbols:
   `gh search issues --repo "$repo" "<path or symbol>" --state open` and
   `gh pr list --repo "$repo" --search "<path or symbol>"`.
