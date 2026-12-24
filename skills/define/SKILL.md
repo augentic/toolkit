@@ -191,7 +191,7 @@ A new issue gets an issue type, the labels its repository calls for, its parent 
      }' --jq '.data.organization.projectV2.items.nodes[] | select(.status.name == "Todo")'
    ```
 
-   Put the issue in Todo only when it is ready to start, with nothing open blocking it and no decision pending, and it ranks high enough for a short Todo list. Place it right after the last item that should come before it, and name the items either side with a one-line reason. Otherwise put it in Backlog, where order implies no priority. For an Outcome, recommend a Horizon, and set it only once the maintainer agrees.
+   A sub-issue of an Outcome whose Horizon is Now goes in Todo, even while something blocks it, because Todo shows the order that Outcome's work will be done in. Place it below every issue it waits for and in its parent's sub-issue order, with work that waits on something outside GitHub last. Any other issue goes in Todo only when it is ready to start, with nothing open blocking it and no decision pending, and it ranks high enough to start next. Place it right after the last item that should come before it. Either way, name the items either side with a one-line reason. Otherwise put it in Backlog, where order implies no priority. For an Outcome, recommend a Horizon, and set it only once the maintainer agrees.
 
 ## Before you post
 
