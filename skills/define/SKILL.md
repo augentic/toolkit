@@ -191,7 +191,22 @@ A new issue gets an issue type, the labels its repository calls for, its parent 
      }' --jq '.data.organization.projectV2.items.nodes[] | select(.status.name == "Todo")'
    ```
 
-   Put the issue in Todo only when it is ready to start, with nothing open blocking it and no decision pending, and it ranks high enough for a short Todo list. Place it right after the last item that should come before it, and name the items either side with a one-line reason. Otherwise put it in Backlog, where order implies no priority. For an Outcome, recommend a Horizon, and set it only once the maintainer agrees.
+   Where step 4 found a parent, read its Horizon from the parent's own board item. The parent may be in another repository and on another board, so set `$parent_owner`, `$parent_name` and `$parent_number` from its reference:
+
+   ```sh
+   gh api graphql -F owner="$parent_owner" -F name="$parent_name" -F number="$parent_number" -f query='
+     query($owner: String!, $name: String!, $number: Int!) {
+       repository(owner: $owner, name: $name) {
+         issue(number: $number) {
+           projectItems(first: 10) { nodes { project { number title } horizon: fieldValueByName(name: "Horizon") { ... on ProjectV2ItemFieldSingleSelectValue { name } } } }
+         }
+       }
+     }' --jq '.data.repository.issue.projectItems.nodes[] | {board: .project.number, title: .project.title, horizon: .horizon.name}'
+   ```
+
+   A parent on no board, or with no Horizon set, is not Now. Show the Horizon you read with the draft.
+
+   A sub-issue of an Outcome whose Horizon is Now goes in Todo, even while something blocks it, because Todo shows the order that Outcome's work will be done in. Place it below every issue it waits for and in its parent's sub-issue order, with work that waits on something outside GitHub last. Any other issue goes in Todo only when it is ready to start, with nothing open blocking it and no decision pending, and it ranks high enough to start next. Place it right after the last item that should come before it. For an issue placed in Todo, name the items either side with a one-line reason. An issue that meets neither condition goes in Backlog, where order implies no priority. For an Outcome, recommend a Horizon, and set it only once the maintainer agrees.
 
 ## Before you post
 
