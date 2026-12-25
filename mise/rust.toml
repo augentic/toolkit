@@ -146,25 +146,14 @@ run = 'cargo outdated --workspace --exit-code 1 --depth 1 ${OUTDATED_IGNORE:+--i
 # Mirrors the nextest step of the CI `test` job: one feature-unified build
 # and one nextest run. Per-feature compile coverage is `lint`'s job.
 #
-# Builds libraries, binaries and tests only: no test runs an example, `lint`
-# checks every example, and `examples` builds them in full. `--lib` is added
-# only when the workspace has a library target, detected as `test-docs` does,
-# because cargo rejects it in a workspace without one. Extra arguments reach
-# nextest.
+# `--tests` builds every target with `test = true` (libraries, binaries and
+# integration tests by default) and skips examples: no test runs one, `lint`
+# checks every example, and `examples` builds them in full.
 [test]
-description = "nextest across the workspace with all features: libraries, binaries and tests"
+description = "nextest across the workspace with all features (examples are not built)"
 depends = ["install nextest"]
 env = { CARGO_BUILD_WARNINGS = "deny" }
-run = '''
-#!/usr/bin/env bash
-set -euo pipefail
-targets=(--bins --tests)
-if cargo metadata --format-version 1 --no-deps \
-  | grep -Eq '"kind":\[[^]]*"(lib|rlib|cdylib|dylib|staticlib|proc-macro)"'; then
-  targets+=(--lib)
-fi
-cargo nextest run --locked --workspace --all-features "${targets[@]}" --no-tests=pass "$@"
-'''
+run = "cargo nextest run --locked --workspace --all-features --tests --no-tests=pass"
 
 # Mirrors the examples step of the CI `test` job, which `ci` does not run:
 # builds every binary example in full, to catch the code-generation and link

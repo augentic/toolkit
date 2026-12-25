@@ -192,7 +192,7 @@ hand. When you change one, change the other in the same PR.
 | Format | `fmt-check` | `cargo +nightly fmt --all --check` |
 | Clippy (host steps) | `lint-host` | `cargo clippy --locked --workspace --all-targets --all-features`, `cargo hack clippy --locked -p <members with features> --each-feature --exclude-all-features` |
 | Clippy (per-target step) | `lint-wasm` | `cargo clippy --locked <scope> --lib --bins --examples --all-features --target wasm32-wasip3`, `cargo hack clippy --locked -p <members in scope with features> --each-feature --exclude-all-features --target wasm32-wasip3` |
-| Test (nextest step) | `test` | `cargo nextest run --locked --workspace --all-features --bins --tests --no-tests=pass`, adding `--lib` when the workspace has a library target |
+| Test (nextest step) | `test` | `cargo nextest run --locked --workspace --all-features --tests --no-tests=pass` |
 | Test (doc step) | `test-docs` | `cargo test --doc --locked --all-features --workspace`, when the workspace has a library target |
 | Test (examples step) | `examples` | `cargo build --locked --workspace --all-features --example <name>` for each binary example, skipped when there are none |
 | Docs | `docs` | `cargo doc --no-deps --workspace --all-features --locked` with `RUSTDOCFLAGS=-Dwarnings` |
@@ -215,7 +215,8 @@ demand. It names each binary example under `--workspace`, so it reuses the
 dependencies the test step built, and skips `cdylib` examples (WebAssembly
 guests). `lint` runs `lint-host` then `lint-wasm`, and `test-docs` follows
 `test` so the doc tests reuse its build, as the `Test` job does. The test
-step builds libraries, binaries and tests, never examples: no test runs one.
+step selects `--tests`: every target with `test = true` (libraries, binaries
+and integration tests by default), never examples, since no test runs one.
 
 Tasks with no CI job (`audit`, `outdated`, `deps`, `fmt`, `vet-regen`, `cov`,
 `publish`, `miri`, `clean`) are local helpers; `audit` and `outdated`

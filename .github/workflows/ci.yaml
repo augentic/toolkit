@@ -179,9 +179,19 @@ jobs:
         with:
           tool: nextest
 
-      # Detect a lib target via cargo metadata (`--lib` and `cargo test --doc`
-      # both error on a workspace without one): no throwaway compile, no
-      # reliance on cargo's stderr wording.
+      # Single all-features build: per-feature runs via cargo-hack roughly
+      # doubled the job for the same tests. Per-feature coverage is in clippy.
+      # `--tests` builds every target with `test = true` (libraries, binaries
+      # and integration tests by default) and skips examples: no test runs
+      # one, and the examples step below builds them.
+      - run: cargo nextest run --locked --workspace --all-features --tests --no-tests=pass
+        working-directory: ${{ inputs.working-directory }}
+
+      # Doc tests follow in the same target directory, where that build has
+      # left every dependency and library fresh; a job of their own repeated
+      # the whole compile to run them. Detect a lib target via cargo metadata
+      # (`cargo test --doc` errors on a workspace without one): no throwaway
+      # compile, no reliance on cargo's stderr wording.
       - id: lib
         working-directory: ${{ inputs.working-directory }}
         run: |
@@ -190,22 +200,6 @@ jobs:
                    | select(IN("lib","rlib","cdylib","dylib","staticlib","proc-macro"))]
                    | length > 0')
           echo "exists=$has_lib" >> "$GITHUB_OUTPUT"
-
-      # Single all-features build: per-feature runs via cargo-hack roughly
-      # doubled the job for the same tests. Per-feature coverage is in clippy.
-      # Libraries, binaries and tests only: no test runs an example, and the
-      # examples step below builds them.
-      - working-directory: ${{ inputs.working-directory }}
-        env:
-          HAS_LIB: ${{ steps.lib.outputs.exists }}
-        run: |
-          targets=(--bins --tests)
-          if [ "$HAS_LIB" = true ]; then targets+=(--lib); fi
-          cargo nextest run --locked --workspace --all-features "${targets[@]}" --no-tests=pass
-
-      # Doc tests follow in the same target directory, where that build has
-      # left every dependency and library fresh; a job of their own repeated
-      # the whole compile to run them.
       - if: steps.lib.outputs.exists == 'true'
         working-directory: ${{ inputs.working-directory }}
         run: cargo test --doc --locked --all-features --workspace
