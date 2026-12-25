@@ -131,6 +131,34 @@ shared tasks, editor builds, and nested builds that strip `CARGO_*`
 variables. [Limit disk use (#46)](https://github.com/augentic/toolkit/issues/46)
 records the measurements behind them.
 
+Cargo's built-in `debug` profile, which `cargo build --profile debug` and
+`build.profile = "debug"` select, inherits `[profile.dev]`, so it builds lean
+here too. No repository defines `[profile.debug]`. With debugging information
+on there, `build.profile = "debug"` in a Cargo configuration file would
+become a permanent opt-out that agents sharing that configuration inherit.
+
+Each consumer also trims build paths from its release builds:
+
+```toml
+[profile.release]
+trim-paths = "object"
+```
+
+The setting replaces the build machine's directories in compiled programs and
+libraries with fixed prefixes, such as `/cargo/registry/…` for registry
+crates, `/rustc/<commit>/…` for the standard library and `.` for the
+workspace. Compiler messages keep real paths. Cargo before 1.101 refuses the
+key, so a repository that adopts it sets `rust-version = "1.101"`. It lives
+in the manifest for the reason above, and because a variable in the shared
+deploy workflow would fail every consumer pinned to an older Rust.
+
+A build that a build script starts passes `--profile dev` or `--release`.
+Cargo 1.101 reads a default profile from `build.profile` in a Cargo
+configuration file, and that setting reaches the nested build even when the
+script clears `CARGO_*` variables. Without a named profile, a person who sets
+it to `release` moves the nested build's output away from where the script
+looks for it.
+
 The shared tasks and the workflow reject warnings with Cargo's own setting,
 `CARGO_BUILD_WARNINGS=deny`, not `RUSTFLAGS`. Cargo keys every compiled unit
 on `RUSTFLAGS`, so a check run with the compiler flag shares nothing with a
