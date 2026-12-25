@@ -27,10 +27,11 @@ run = [
   { task = "deps" },
 ]
 
-# Exactly the cargo steps of `.github/workflows/ci.yaml`, in job order (see
-# the "Mirror" table in README.md). Advisory extras live in `check`.
+# The cargo steps of `.github/workflows/ci.yaml`, in job order (see the
+# "Mirror" table in README.md), except the Test job's `examples` step, which
+# only CI runs. Advisory extras live in `check`.
 [ci]
-description = "Everything CI runs, in order"
+description = "Everything CI runs, in order, except the full build of binary examples"
 run = [
   { task = "fmt-check" },
   { task = "lint" },
@@ -80,7 +81,7 @@ run = "cargo +nightly fmt --all --check"
 # member. Mirrors the `features` step of `.github/workflows/ci.yaml`.
 [lint]
 description = "Clippy with -D warnings: host (lint-host) then wasm32-wasip3 (lint-wasm)"
-env = { RUSTFLAGS = "-Dwarnings" }
+env = { CARGO_BUILD_WARNINGS = "deny" }
 run = [{ task = "lint-host" }, { task = "lint-wasm" }]
 
 # Both lint scripts test an array for emptiness with `${arr[*]:-}`: mise
@@ -90,7 +91,7 @@ run = [{ task = "lint-host" }, { task = "lint-wasm" }]
 description = "Clippy natively: all targets with all features, then each feature"
 depends = ["install hack"]
 tools = { jq = "1.8" }
-env = { RUSTFLAGS = "-Dwarnings" }
+env = { CARGO_BUILD_WARNINGS = "deny" }
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
@@ -116,7 +117,7 @@ fi
 description = "Clippy for wasm32-wasip3: lib, bins and examples (WASM32_PACKAGES narrows the workspace)"
 depends = ["install hack"]
 tools = { jq = "1.8" }
-env = { RUSTFLAGS = "-Dwarnings" }
+env = { CARGO_BUILD_WARNINGS = "deny" }
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
@@ -144,15 +145,60 @@ run = 'cargo outdated --workspace --exit-code 1 --depth 1 ${OUTDATED_IGNORE:+--i
 
 # Mirrors the nextest step of the CI `test` job: one feature-unified build
 # and one nextest run. Per-feature compile coverage is `lint`'s job.
+#
+# Builds libraries, binaries and tests only: no test runs an example, `lint`
+# checks every example, and `examples` builds them in full. `--lib` is added
+# only when the workspace has a library target, detected as `test-docs` does,
+# because cargo rejects it in a workspace without one. Extra arguments reach
+# nextest.
 [test]
-description = "nextest across the workspace with all features (includes the examples gate)"
+description = "nextest across the workspace with all features: libraries, binaries and tests"
 depends = ["install nextest"]
-env = { RUSTFLAGS = "-Dwarnings" }
-run = "cargo nextest run --workspace --all-features --locked --no-tests=pass"
+env = { CARGO_BUILD_WARNINGS = "deny" }
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+targets=(--bins --tests)
+if cargo metadata --format-version 1 --no-deps \
+  | grep -Eq '"kind":\[[^]]*"(lib|rlib|cdylib|dylib|staticlib|proc-macro)"'; then
+  targets+=(--lib)
+fi
+cargo nextest run --locked --workspace --all-features "${targets[@]}" --no-tests=pass "$@"
+'''
+
+# Mirrors the examples step of the CI `test` job, which `ci` does not run:
+# builds every binary example in full, to catch the code-generation and link
+# errors that `lint`'s check-only pass misses. `cdylib` examples (WebAssembly
+# guests) are skipped, so they are never linked as native shared libraries.
+# Each example is named under `--workspace` rather than selected by package:
+# `-p` narrows feature unification, so the dependencies `test` built would
+# compile again with other features.
+[examples]
+description = "Build every binary example in full (the CI Test job runs it; ci leaves it out)"
+tools = { jq = "1.8" }
+env = { CARGO_BUILD_WARNINGS = "deny" }
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+names=$(cargo metadata --format-version 1 --no-deps \
+  | jq -r '.packages[].targets[]
+      | select((.kind | index("example")) and (.crate_types | index("bin")))
+      | .name')
+examples=()
+while IFS= read -r name; do
+  [ -n "$name" ] || continue
+  examples+=(--example "$name")
+done <<< "$names"
+if [ -n "${examples[*]:-}" ]; then
+  cargo build --locked --workspace --all-features "${examples[@]}"
+else
+  echo "no workspace member declares a binary example; nothing to build"
+fi
+'''
 
 [docs]
 description = "Build rustdoc for the workspace, failing on warnings"
-env = { RUSTFLAGS = "-Dwarnings", RUSTDOCFLAGS = "-Dwarnings" }
+env = { CARGO_BUILD_WARNINGS = "deny", RUSTDOCFLAGS = "-Dwarnings" }
 run = "cargo doc --no-deps --workspace --all-features --locked"
 
 # Mirrors the doc step of the CI `test` job, lib detection included: `cargo
@@ -160,7 +206,7 @@ run = "cargo doc --no-deps --workspace --all-features --locked"
 # nothing. Runs after `test` so the build it needs is already fresh.
 [test-docs]
 description = "Run doc tests (nothing to run in a workspace without a library target)"
-env = { RUSTFLAGS = "-Dwarnings" }
+env = { CARGO_BUILD_WARNINGS = "deny" }
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
@@ -220,8 +266,3 @@ run = ["cargo +nightly miri setup", "cargo +nightly miri nextest run --no-tests=
 [clean]
 description = "Remove the target directory"
 run = "cargo clean"
-
-[sweep]
-description = "Remove old/unused build artifacts"
-depends = ["install sweep"]
-run = "cargo sweep --time 7"
