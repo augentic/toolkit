@@ -116,7 +116,7 @@ one, `/review` to check the result, and `/merge` to submit it.
 
 Use `/deliver owner/repo#123 --plan-only` to preview the required
 sub-issues of one Outcome without claiming work. For execution, omit
-`--plan-only` and include the [session mandate](deliver/references/autonomy.md#mandate).
+`--plan-only` and include the [session mandate](deliver/SKILL.md#2-mandate-and-upfront-decisions).
 The Outcome defines scope. A board can help prioritize its issues but
 cannot add work to the delivery.
 
