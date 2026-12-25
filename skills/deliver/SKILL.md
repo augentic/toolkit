@@ -181,13 +181,15 @@ end to end without stopping between phases:
    `CARGO_TARGET_DIR` or `--target-dir` a path outside the checkout, and never
    store evidence under `target/`.
 2. **`/code`.** Claim the issue, verify `main`, and trace the root cause
-   (`Fit`). When the fix stays within the issue's **Accepted when** checklist
-   and the session's settled decisions, record the plan and implement and run
-   the repository's full local suite (`make ci`) immediately without pausing
-   for plan approval. Stop and message the supervisor **only** when the work is
-   already done, unproven, or hits a maintainer `decision` (changing behaviour,
-   scope, public API, a documented promise, security, or an **Accepted when**
-   item).
+   (`Fit`). When **Plan approval** was granted and the fix stays within the
+   issue's **Accepted when** checklist and the session's settled decisions,
+   record the plan and implement and run the repository's full local suite
+   (`make ci`) immediately without pausing for plan approval. If **Plan
+   approval** was withheld, send the `/code` plan to the supervisor as a
+   `decision` handoff and wait before editing the issue or writing code; also
+   stop and message the supervisor when the work is already done, unproven, or
+   hits a maintainer `decision` (changing behaviour, scope, public API, a
+   documented promise, security, or an **Accepted when** item).
 3. **`/review`.** Immediately run `/simplify` and start one fresh, read-only
    **reviewer** helper agent in its own checkout copy on a **different model**
    from the worker's model (never substitute the author's model). Fix confirmed
@@ -223,6 +225,7 @@ When a worker reports `ready`, re-read live Git and GitHub state before
 clearing any merge (never rely on the worker's summary alone):
 
 ```sh
+set -e
 gh pr view "$pr" --repo "$repo" --json number,state,isDraft,headRefOid,baseRefName,mergeable,reviewDecision,closingIssuesReferences,body
 gh pr checks "$pr" --repo "$repo" --json name,bucket,state
 git -C "$checkout" fetch origin "+refs/heads/$base:refs/remotes/origin/$base"

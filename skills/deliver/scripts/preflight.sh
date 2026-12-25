@@ -130,6 +130,34 @@ def gh_json(gh_bin, args):
         return None, "invalid JSON from gh api", res.stdout
 
 
+def gh_json_pages(gh_bin, args):
+    res = run_cmd([gh_bin, "api", "--paginate"] + args)
+    raw = res.stderr or res.stdout
+    if res.returncode != 0:
+        return None, first_line(raw)
+    decoder = json.JSONDecoder()
+    text = res.stdout
+    idx, end = 0, len(text)
+    items = []
+    pages = 0
+    while idx < end:
+        while idx < end and text[idx].isspace():
+            idx += 1
+        if idx >= end:
+            break
+        try:
+            page, idx = decoder.raw_decode(text, idx)
+        except ValueError:
+            return None, "invalid JSON from gh api --paginate"
+        if not isinstance(page, list):
+            return None, "expected JSON list page from gh api --paginate"
+        items.extend(page)
+        pages += 1
+    if pages == 0:
+        return None, "empty JSON from gh api --paginate"
+    return items, None
+
+
 def check_outcome(gh_bin, outcome_arg, notes, failures):
     match = ISSUE_REF.match(outcome_arg)
     if not match:
@@ -140,9 +168,9 @@ def check_outcome(gh_bin, outcome_arg, notes, failures):
     cursor, seen_cursors, seen_refs, children, expected_total = None, set(), set(), [], None
 
     while True:
-        cmd = ["graphql", "-F", f"owner={owner}", "-F", f"name={name}", "-F", f"number={int(num_s)}", "-f", f"query={QUERY}"]
+        cmd = ["graphql", "-f", f"owner={owner}", "-f", f"name={name}", "-F", f"number={int(num_s)}", "-f", f"query={QUERY}"]
         if cursor is not None:
-            cmd.extend(["-F", f"after={cursor}"])
+            cmd.extend(["-f", f"after={cursor}"])
         payload, err, _ = gh_json(gh_bin, cmd)
         if err or not isinstance(payload, dict) or payload.get("errors"):
             failures.append((outcome_arg, "gh", err or "GraphQL returned errors"))
@@ -251,13 +279,15 @@ def check_repos(gh_bin, slugs, notes, failures):
             continue
         vis = meta.get("visibility") or ("private" if meta.get("private") else "public")
 
-        rules, err, _ = gh_json(gh_bin, [f"repos/{slug}/rules/branches/{branch}"])
+        rules, err = gh_json_pages(gh_bin, [f"repos/{slug}/rules/branches/{branch}?per_page=100"])
         if err or not isinstance(rules, list):
             failures.append((f"{slug}@{branch}", "gh", err or "could not read branch rules"))
             continue
 
         req = 0
         last_push = False
+        code_owners = False
+        unreadable_prot = False
         for r in rules:
             if isinstance(r, dict) and r.get("type") == "pull_request":
                 params = r.get("parameters") or {}
@@ -266,27 +296,43 @@ def check_repos(gh_bin, slugs, notes, failures):
                     req = cnt
                 if params.get("require_last_push_approval") is True:
                     last_push = True
+                if params.get("require_code_owner_review") is True:
+                    code_owners = True
 
-        if req == 0 and not last_push:
-            prot, p_err, raw = gh_json(gh_bin, [f"repos/{slug}/branches/{branch}/protection"])
-            if p_err is None and isinstance(prot, dict):
-                rev = prot.get("required_pull_request_reviews")
-                if isinstance(rev, dict):
-                    cnt = rev.get("required_approving_review_count", 1)
-                    if is_int(cnt) and cnt > req:
-                        req = cnt
-                    if rev.get("require_last_push_approval") is True:
-                        last_push = True
-            elif p_err and "Branch not protected" not in raw:
-                failures.append((f"{slug}@{branch}", "gh", p_err))
+        if req == 0 and not last_push and not code_owners:
+            branch_meta, b_err, _ = gh_json(gh_bin, [f"repos/{slug}/branches/{branch}"])
+            if b_err or not isinstance(branch_meta, dict) or not isinstance(branch_meta.get("protected"), bool):
+                failures.append((f"{slug}@{branch}", "gh", b_err or "could not read branch metadata"))
                 continue
+            if branch_meta["protected"]:
+                prot, p_err, raw = gh_json(gh_bin, [f"repos/{slug}/branches/{branch}/protection"])
+                if p_err is None and isinstance(prot, dict):
+                    rev = prot.get("required_pull_request_reviews")
+                    if isinstance(rev, dict):
+                        cnt = rev.get("required_approving_review_count", 1)
+                        if is_int(cnt) and cnt > req:
+                            req = cnt
+                        if rev.get("require_last_push_approval") is True:
+                            last_push = True
+                        if rev.get("require_code_owner_reviews") is True:
+                            code_owners = True
+                elif p_err and "Branch not protected" not in raw:
+                    if any(tok in raw for tok in ("HTTP 403", "HTTP 404", "Must have admin rights", "Resource not accessible")):
+                        unreadable_prot = True
+                    else:
+                        failures.append((f"{slug}@{branch}", "gh", p_err))
+                        continue
 
-        if req > 0 or last_push:
+        if req > 0 or last_push or code_owners or unreadable_prot:
             reasons = []
             if req > 0:
                 reasons.append(f"requires {req} approving review(s)")
             if last_push:
                 reasons.append("requires last-push approval")
+            if code_owners:
+                reasons.append("requires code-owner review")
+            if unreadable_prot:
+                reasons.append("classic protection unreadable without admin access")
             notes.append(
                 f"landing {slug}@{branch} ({vis}): approval-required "
                 f"({', '.join(reasons)}; author {login} cannot self-approve)"
@@ -400,8 +446,21 @@ if rest == ["user"]:
     print(json.dumps({"login": "maintainer"}))
     sys.exit(0)
 if rest[0] == "graphql":
-    kv = dict(rest[i + 1].split("=", 1) for i in range(1, len(rest) - 1, 2) if rest[i] in ("-F", "-f"))
-    num, after = int(kv.get("number", "0")), kv.get("after")
+    str_kv = {}
+    int_kv = {}
+    for i in range(1, len(rest) - 1, 2):
+        k, v = rest[i + 1].split("=", 1)
+        if rest[i] == "-f":
+            str_kv[k] = v
+        elif rest[i] == "-F":
+            int_kv[k] = v
+    if "owner" not in str_kv or "name" not in str_kv or "query" not in str_kv or "number" not in int_kv:
+        sys.stderr.write("graphql string args must use -f and number must use -F\n")
+        sys.exit(1)
+    if "after" in int_kv:
+        sys.stderr.write("after cursor must use -f\n")
+        sys.exit(1)
+    num, after = int(int_kv["number"]), str_kv.get("after")
     child = lambda r, n, who=(), blk=(): {
         "number": n, "state": "OPEN", "repository": {"nameWithOwner": r},
         "assignees": {"nodes": [{"login": u} for u in who]},
@@ -415,17 +474,20 @@ if rest[0] == "graphql":
     cases = {
         (520, None): ("OPEN", "Outcome", 2, True, "p2", [child("acme/engine", 651)]),
         (520, "p2"): ("OPEN", "Outcome", 2, False, None, [child("acme/adapters", 287, ("maintainer",), (("acme/engine", 651),))]),
-        (521, None): ("OPEN", "Outcome", 1, False, None, [child("acme/strict", 10)]),
+        (521, None): ("OPEN", "Outcome", 2, False, None, [child("acme/strict", 10), child("acme/paginated", 11)]),
         (522, None): ("OPEN", "Outcome", 0, False, None, []),
+        (523, None): ("OPEN", "Outcome", 1, False, None, [child("acme/nonadmin", 12)]),
         (99, None): ("OPEN", "Bug", 0, False, None, []),
         (98, None): ("CLOSED", "Outcome", 0, False, None, []),
         (97, None): ("OPEN", "Outcome", 2, False, None, [child("acme/engine", 1)]),
         (96, None): ("OPEN", "Outcome", 1, False, None, [bad_blk]),
     }
-    owner = kv.get("owner")
-    repo_name = kv.get("name")
+    owner = str_kv["owner"]
+    repo_name = str_kv["name"]
     if (owner, repo_name, num) == ("acme", "missing", 522):
         entry = cases[(522, None)]
+    elif (owner, repo_name, num) == ("acme", "2048", 523):
+        entry = cases[(523, None)]
     else:
         entry = cases.get((num, after))
     issue = None if not entry else {
@@ -435,28 +497,45 @@ if rest[0] == "graphql":
     print(json.dumps({"data": {"repository": {"issue": issue}}}))
     sys.exit(0)
 
-ep = rest[0]
+paginated = rest[0] == "--paginate"
+ep = rest[1] if paginated and len(rest) > 1 else rest[0]
+if paginated and ep == "repos/acme/paginated/rules/branches/main?per_page=100":
+    print(json.dumps([{"type": "deletion"}]))
+    print(json.dumps([{"type": "pull_request", "parameters": {"required_approving_review_count": 0, "require_code_owner_review": True}}]))
+    sys.exit(0)
 canned = {
     "repos/acme/engine": {"default_branch": "main", "visibility": "public"},
     "repos/acme/adapters": {"default_branch": "main", "visibility": "private"},
     "repos/acme/legacy": {"default_branch": "main", "visibility": "public"},
     "repos/acme/strict": {"default_branch": "main", "visibility": "public"},
+    "repos/acme/paginated": {"default_branch": "main", "visibility": "public"},
+    "repos/acme/2048": {"default_branch": "main", "visibility": "public"},
+    "repos/acme/nonadmin": {"default_branch": "main", "visibility": "private"},
     "repos/acme/missing": {"default_branch": "main", "visibility": "public"},
-    "repos/acme/engine/rules/branches/main": [{"type": "pull_request", "parameters": {"required_approving_review_count": 1}}],
-    "repos/acme/adapters/rules/branches/main": [],
-    "repos/acme/legacy/rules/branches/main": [],
-    "repos/acme/strict/rules/branches/main": [{"type": "pull_request", "parameters": {"required_approving_review_count": 0, "require_last_push_approval": True}}],
-    "repos/acme/missing/rules/branches/main": [],
+    "repos/acme/engine/rules/branches/main?per_page=100": [{"type": "pull_request", "parameters": {"required_approving_review_count": 1}}],
+    "repos/acme/adapters/rules/branches/main?per_page=100": [],
+    "repos/acme/legacy/rules/branches/main?per_page=100": [],
+    "repos/acme/strict/rules/branches/main?per_page=100": [{"type": "pull_request", "parameters": {"required_approving_review_count": 0, "require_last_push_approval": True}}],
+    "repos/acme/2048/rules/branches/main?per_page=100": [],
+    "repos/acme/nonadmin/rules/branches/main?per_page=100": [],
+    "repos/acme/missing/rules/branches/main?per_page=100": [],
+    "repos/acme/adapters/branches/main": {"protected": False},
+    "repos/acme/2048/branches/main": {"protected": False},
+    "repos/acme/legacy/branches/main": {"protected": True},
+    "repos/acme/nonadmin/branches/main": {"protected": True},
+    "repos/acme/missing/branches/main": {"protected": True},
     "repos/acme/legacy/branches/main/protection": {"required_pull_request_reviews": {"required_approving_review_count": 1}},
 }
 if ep in canned:
+    if ep.endswith("?per_page=100") and not paginated:
+        sys.exit(1)
     print(json.dumps(canned[ep]))
     sys.exit(0)
-if ep == "repos/acme/adapters/branches/main/protection":
-    sys.stderr.write("gh: Branch not protected (HTTP 404)\n")
+if ep == "repos/acme/nonadmin/branches/main/protection":
+    sys.stderr.write("gh: Not Found (HTTP 404)\n")
     sys.exit(1)
 if ep == "repos/acme/missing/branches/main/protection":
-    sys.stderr.write("gh: Not Found (HTTP 404)\n")
+    sys.stderr.write("gh: Internal Server Error (HTTP 500)\n")
     sys.exit(1)
 sys.exit(1)
 PYGH
@@ -538,10 +617,11 @@ self_test() {
     missed=1
   fi
 
-  # classic_and_last_push_rules: classic protection on acme/legacy + last-push approval on acme/strict.
+  # classic_and_last_push_rules: classic protection, last-push approval, and paginated code-owner ruleset.
   if rules_out=$(run_preflight --outcome acme/legacy#521 2>&1) \
     && printf '%s\n' "$rules_out" | grep -q -F "landing acme/legacy@main (public): approval-required" \
-    && printf '%s\n' "$rules_out" | grep -q -F "landing acme/strict@main (public): approval-required (requires last-push approval;"; then
+    && printf '%s\n' "$rules_out" | grep -q -F "landing acme/strict@main (public): approval-required (requires last-push approval;" \
+    && printf '%s\n' "$rules_out" | grep -q -F "landing acme/paginated@main (public): approval-required (requires code-owner review;"; then
     echo "passed classic_and_last_push_rules"
   else
     echo "MISSED: classic_and_last_push_rules"
@@ -549,11 +629,22 @@ self_test() {
     missed=1
   fi
 
+  # nonadmin_and_numeric_repo: numeric repo name via -f and unreadable classic protection on protected branch.
+  if nonadmin_out=$(run_preflight --outcome acme/2048#523 2>&1) \
+    && printf '%s\n' "$nonadmin_out" | grep -q -F "landing acme/2048@main (public): agent-merge" \
+    && printf '%s\n' "$nonadmin_out" | grep -q -F "landing acme/nonadmin@main (private): approval-required (classic protection unreadable without admin access;"; then
+    echo "passed nonadmin_and_numeric_repo"
+  else
+    echo "MISSED: nonadmin_and_numeric_repo"
+    printf '%s\n' "${nonadmin_out:-}"
+    missed=1
+  fi
+
   expect_fail outcome "ordinary_issue" --outcome acme/engine#99
   expect_fail outcome "closed_outcome" --outcome acme/engine#98
   expect_fail gh "truncated_sub_issues" --outcome acme/engine#97
   expect_fail gh "malformed_blocker" --outcome acme/engine#96
-  expect_fail gh "ambiguous_protection_404" --outcome acme/missing#522
+  expect_fail gh "protection_server_error" --outcome acme/missing#522
   expect_fail build-dir "linked_target_config" --checkout "$work/linked-cfg" --min-free-gb 10 \
     --probe "touch '$work/probe-ran'"
   expect_fail build-dir "symlinked_target_dir" --checkout "$work/symlinked" --min-free-gb 10
@@ -567,10 +658,19 @@ self_test() {
   fi
   FAKE_DF_KIB=$(( 9 * 1048576 ))
   expect_fail disk "disk_below_minimum" --checkout "$work/clean" --min-free-gb 10
-  FAKE_DF_MODE=broken
-  expect_fail disk "unreadable_disk" --checkout "$work/clean" --min-free-gb 10
-  unset FAKE_DF_MODE
   FAKE_DF_KIB=$(( 11 * 1048576 ))
+  export FAKE_DF_MODE=broken
+  if broken_out=$(run_preflight --checkout "$work/clean" --min-free-gb 10 2>&1); then
+    echo "MISSED [disk] unreadable_disk: passed unexpectedly"
+    missed=1
+  elif printf '%s\n' "$broken_out" | grep -q -F "[disk] could not read free space from df -Pk"; then
+    echo "caught [disk] unreadable_disk"
+  else
+    echo "MISSED [disk] unreadable_disk: wrong failure message"
+    printf '%s\n' "$broken_out"
+    missed=1
+  fi
+  unset FAKE_DF_MODE
 
   expect_fail sandbox "sandbox_probe" --checkout "$work/clean" --min-free-gb 10 \
     --probe "echo nested sandbox denied >&2; exit 1"
