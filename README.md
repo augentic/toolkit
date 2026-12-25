@@ -105,9 +105,38 @@ jobs:
 
 `audit.yaml`, `patch.yaml`, `release.yaml` and `publish.yaml` take the same
 shape, each calling its reusable workflow with the inputs the repository
-chooses. `make ci` runs the same checks as the workflow; `make check` adds the
-local-only advisories (`audit`, `outdated`, `deps`) and rewrites formatting in
-place.
+chooses. `make ci` runs the same checks as the workflow, apart from the
+full build of example programs (see the [mirror](#mirror-ciyaml-jobs-and-miserusttoml-tasks));
+`make check` adds the local-only advisories (`audit`, `outdated`, `deps`) and
+rewrites formatting in place.
+
+### Build settings
+
+Each consumer commits these development-profile settings in its root
+`Cargo.toml`:
+
+```toml
+[profile.dev]
+incremental = false
+debug = false
+```
+
+They keep each build small: no incremental caches and no debugging
+information, for people and agents alike. A person restores either for one
+command with `CARGO_INCREMENTAL=1` or `CARGO_PROFILE_DEV_DEBUG=2`. Never set
+a `debug` key under `[profile.dev.package]`: it outranks both the profile and
+those variables. The settings live in the manifest rather than in the shared
+tasks because the manifest reaches every build: direct `cargo` commands, the
+shared tasks, editor builds, and nested builds that strip `CARGO_*`
+variables. [Limit disk use (#46)](https://github.com/augentic/toolkit/issues/46)
+records the measurements behind them.
+
+The shared tasks and the workflow reject warnings with Cargo's own setting,
+`CARGO_BUILD_WARNINGS=deny`, not `RUSTFLAGS`. Cargo keys every compiled unit
+on `RUSTFLAGS`, so a check run with the compiler flag shares nothing with a
+plain `cargo` command and compiles every dependency a second time. Cargo's
+setting also rejects Cargo's own manifest warnings, such as an unused field
+under `[workspace.package]`, which the compiler flag never saw.
 
 ### The wasm32 lint pass
 
@@ -163,19 +192,39 @@ hand. When you change one, change the other in the same PR.
 | Format | `fmt-check` | `cargo +nightly fmt --all --check` |
 | Clippy (host steps) | `lint-host` | `cargo clippy --locked --workspace --all-targets --all-features`, `cargo hack clippy --locked -p <members with features> --each-feature --exclude-all-features` |
 | Clippy (per-target step) | `lint-wasm` | `cargo clippy --locked <scope> --lib --bins --examples --all-features --target wasm32-wasip3`, `cargo hack clippy --locked -p <members in scope with features> --each-feature --exclude-all-features --target wasm32-wasip3` |
-| Test (nextest step) | `test` | `cargo nextest run --locked --workspace --all-features --no-tests=pass` |
+| Test (nextest step) | `test` | `cargo nextest run --locked --workspace --all-features --tests --no-tests=pass` |
 | Test (doc step) | `test-docs` | `cargo test --doc --locked --all-features --workspace`, when the workspace has a library target |
+| Test (examples step) | `examples` | `cargo build --locked --workspace --all-features --example <name>` for each binary example, skipped when there are none |
 | Docs | `docs` | `cargo doc --no-deps --workspace --all-features --locked` with `RUSTDOCFLAGS=-Dwarnings` |
 | Vet | `vet` | `cargo vet --locked` |
 | Deny | `deny` | `cargo deny --workspace check` |
 
-All clippy/test/doc steps run with `RUSTFLAGS=-Dwarnings` (workflow-global
-`env`; per-task `env` in mise). `mise run ci` runs the tasks in the table
-order; `lint` runs `lint-host` then `lint-wasm`, and `test-docs` follows
-`test` so the doc tests reuse its build, as the `Test` job does. Tasks with
-no CI job (`audit`, `outdated`, `deps`, `fmt`, `vet-regen`, `cov`, `publish`,
-`miri`, `clean`, `sweep`) are local helpers; `audit` and `outdated`
-correspond to the scheduled `audit.yaml` workflow instead.
+All clippy/test/doc/examples steps run with `CARGO_BUILD_WARNINGS=deny`
+(workflow-global `env`; per-task `env` in mise), and the docs step also with
+`RUSTDOCFLAGS=-Dwarnings`. The workflow also sets `CARGO_PROFILE_DEV_DEBUG=0`
+and `CARGO_PROFILE_TEST_DEBUG=0` globally, so no job builds or caches
+debugging information even before a consumer adopts the
+[build settings](#build-settings), unless its manifest sets a per-package
+`debug` key, which outranks them. Locally, the manifest decides.
+
+`mise run ci` runs the tasks in the table order, with one difference from
+the workflow: it leaves out `examples`, so a local run never writes the
+example programs. Clippy already checks every example; only the full build
+catches code-generation and link errors, and `mise run examples` runs it on
+demand. It names each binary example under `--workspace`, so it reuses the
+dependencies the test step built, and skips `cdylib` examples (WebAssembly
+guests). `lint` runs `lint-host` then `lint-wasm`, and `test-docs` follows
+`test` so the doc tests reuse its build, as the `Test` job does. The test
+step selects `--tests`: every target with `test = true` (libraries, binaries
+and integration tests by default), never examples, since no test runs one.
+
+Tasks with no CI job (`audit`, `outdated`, `deps`, `fmt`, `vet-regen`, `cov`,
+`publish`, `miri`, `clean`) are local helpers; `audit` and `outdated`
+correspond to the scheduled `audit.yaml` workflow instead. `clean` removes
+the checkout's build directory. A checkout's own build directory may be
+deleted at any time. Keep it to that one checkout, as
+[#46](https://github.com/augentic/toolkit/issues/46) requires, and nothing
+here removes files another checkout uses.
 
 The `cargo hack clippy --each-feature` passes lint single-feature
 configurations, so both run over the members that declare a feature, read

@@ -33,8 +33,14 @@ concurrency:
 permissions:
   contents: read
 
+# Warnings are denied through Cargo's `build.warnings` setting, not a
+# compiler flag, so every step reuses the same compiled units (see "Build
+# settings" in README.md). No job needs debug info, and turning it off keeps
+# every job's cache small even before a consumer's manifest does.
 env:
-  RUSTFLAGS: -Dwarnings
+  CARGO_BUILD_WARNINGS: deny
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_PROFILE_TEST_DEBUG: 0
   CARGO_TERM_COLOR: always
 
 jobs:
@@ -160,7 +166,6 @@ jobs:
     timeout-minutes: 30
     env:
       CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
-      CARGO_PROFILE_TEST_DEBUG: 0
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -176,7 +181,10 @@ jobs:
 
       # Single all-features build: per-feature runs via cargo-hack roughly
       # doubled the job for the same tests. Per-feature coverage is in clippy.
-      - run: cargo nextest run --locked --workspace --all-features --no-tests=pass
+      # `--tests` builds every target with `test = true` (libraries, binaries
+      # and integration tests by default) and skips examples: no test runs
+      # one, and the examples step below builds them.
+      - run: cargo nextest run --locked --workspace --all-features --tests --no-tests=pass
         working-directory: ${{ inputs.working-directory }}
 
       # Doc tests follow in the same target directory, where that build has
@@ -195,6 +203,32 @@ jobs:
       - if: steps.lib.outputs.exists == 'true'
         working-directory: ${{ inputs.working-directory }}
         run: cargo test --doc --locked --all-features --workspace
+
+      # Clippy only checks examples; a full build also catches code-generation
+      # and link errors. Only binary examples are built: `cdylib` examples are
+      # WebAssembly guests, which a host build would link as unused native
+      # shared libraries. Each is named under `--workspace` so the feature set,
+      # and so every dependency, matches the nextest build above (`-p` would
+      # narrow it). Mirrors `examples` in mise/rust.toml, which `mise run ci`
+      # leaves out.
+      - name: Build binary examples
+        working-directory: ${{ inputs.working-directory }}
+        run: |
+          set -o pipefail
+          names=$(cargo metadata --format-version 1 --no-deps \
+            | jq -r '.packages[].targets[]
+                | select((.kind | index("example")) and (.crate_types | index("bin")))
+                | .name')
+          examples=()
+          while IFS= read -r name; do
+            [ -n "$name" ] || continue
+            examples+=(--example "$name")
+          done <<< "$names"
+          if [ ${#examples[@]} -gt 0 ]; then
+            cargo build --locked --workspace --all-features "${examples[@]}"
+          else
+            echo "no workspace member declares a binary example; nothing to build"
+          fi
 
   doc:
     name: Docs
