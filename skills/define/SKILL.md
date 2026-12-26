@@ -3,8 +3,9 @@ name: define
 description: >-
   Draft or revise an issue the maintainer can read in about a minute. Use to
   file a new GitHub issue or follow-up, or to update an existing issue after
-  a review or plan changes it. Keep the problem, cause, fix and open decisions
-  visible, with implementation details in a collapsed Agent instructions section.
+  a review or plan changes it. Keep the problem, cause, fix, a feature's
+  specification change and open decisions visible, with implementation
+  details in a collapsed Agent instructions section.
   File a new issue with its type, labels, parent, board position and blocking
   links.
 ---
@@ -13,7 +14,7 @@ description: >-
 
 Choose the target repository before reading or writing an issue. Use the repository the maintainer named (including a qualified issue reference); otherwise use the checkout's GitHub `origin`. A named companion repository may differ from `origin`. If the named repository and issue reference disagree, or the target is unclear, stop and ask. Verify its host and owner/name with `gh repo view "$repo" --json url`, then pass that `HOST/OWNER/REPO` as `--repo "$repo"` to every issue operation.
 
-Read the target repo's AGENTS.md first. It holds what this skill leaves to each repo: the glossary, the security policy, the conflict files, and the labels that keep an issue for a local plan.
+Read the target repo's AGENTS.md first. It holds what this skill leaves to each repo: the glossary, the security policy, the conflict files, the labels that keep an issue for a local plan, and the specification.
 
 ## Check for an existing issue
 
@@ -29,7 +30,7 @@ Search on the symptom and again on the code name, since a title may hold either.
 
 An issue has two readers, and each gets a part of its own.
 
-- **The visible part is for the maintainer.** It answers three questions without the code: does this matter, is the fix right, and what must I decide? It is at most 200 words, plus at most 50 for each open decision, so it reads in about a minute.
+- **The visible part is for the maintainer.** It answers three questions without the code: does this matter, is the fix right, and what must I decide? It is at most 200 words, plus at most 50 for each open decision, so it reads in about a minute. The entries of a Specification section fall outside that count.
 - **The agent instructions are for the implementer.** They sit below it, collapsed, and hold everything else: the scope, the Accepted when checklist, detail, alternatives, code pointers, tests, ordering and provenance. They are as long as the work needs.
 
 A sentence that helps the maintainer decide is visible. A sentence that helps someone do the work is collapsed. When in doubt, collapse it.
@@ -41,11 +42,30 @@ Use these `##` headings, in this order, and no others:
 1. **Problem.** What goes wrong or is missing, who it affects, and how badly, in at most three sentences and 60 words. Start from what a user sees.
 2. **Cause.** Why it happens, as one plain story, in at most three sentences and 60 words. Leave it out when there is no mechanism to explain, as for most features and cleanups.
 3. **Fix.** The change and what users will notice, in at most three sentences and 70 words. A change that breaks anything says so in a sentence that starts "Breaking:". Where a reader would ask "why not X?", answer it in one sentence.
-4. **Decisions needed**, only while one is open. One bullet per decision: the question in bold, then "Recommendation:" and one reason, in at most 50 words. A longer case for it goes under Detail.
+4. **Specification**, for a feature and for any issue that breaks something for users. Each statement of the specification the change adds, changes or removes, as [The Specification section](#the-specification-section) describes.
+5. **Decisions needed**, only while one is open. One bullet per decision: the question in bold, then "Recommendation:" and one reason, in at most 50 words. A longer case for it goes under Detail.
 
-The caps are ceilings, not targets. The visible part is prose, apart from the decisions. It has no tables, code blocks, case lists, links to code, test names or review IDs. Keep code identifiers out of it. Where a decision needs one, such as the name of a setting, give it in backticks after the plain description.
+The caps are ceilings, not targets. The visible part is prose, apart from the decisions. It has no tables, code blocks, case lists, links to code, test names or review IDs. Keep code identifiers out of it. Where a decision needs one, such as the name of a setting, give it in backticks after the plain description. A Specification entry is exempt from these rules, since it quotes a statement as the page will give it.
 
 An agent never settles a design question. It asks, recommends and says why. Once the maintainer answers, fold the answer into Fix and delete the bullet. The section goes with its last bullet.
+
+### The Specification section
+
+The maintainer agrees what the software will promise before anyone writes the code that keeps it, so the issue shows the new statements themselves, not only which pages change. Give the section in a feature's issue and in any issue that breaks something for users. Leave it out of every other issue, parents included: most bug fixes restore what the pages already say.
+
+**Where the specification is.** It is the pages the repository's AGENTS.md names as stating what its software does. Where AGENTS.md names none, search the reference pages, READMEs and interface definitions for the behaviour, as the `docs` skill's write mode searches, and open the section with "Assumed specification:" and the pages you used. An interface definition is a file that declares what callers may use, such as an HTTP schema or the declared inputs of a reusable workflow, and its statement is the declaration with its documentation comment. Where the search finds no page that states the behaviour, ask the maintainer where the repository states it, and wait.
+
+Where AGENTS.md says a tool keeps the specification, and proposes and approves each change itself, leave the section out. Say in one sentence of Fix that the change to the specification is proposed through that tool, so the change has one home and one approval.
+
+**Entries.** One bullet per statement, headed by the page's path, its heading, and one of `adds`, `changes` or `removes`. Under it:
+
+- **Was:** for `changes` and `removes`, the statement quoted as it stands at the Checked at commit.
+- **Now:** for `adds` and `changes`, the statement in the words proposed for the page.
+- **Test:** for `adds` and `changes`, the test that proves the statement, by suite and name. It is one of the issue's Accepted when tests. Where no test can see the statement, say so and give the check that stands in, as [Accepted when](#accepted-when) allows.
+
+A statement says only what a user can observe. It names no internal function, type or source file, so it stays true through a refactoring. An issue that needs the section but changes no statement has the single entry `none`, with the reason, so the reader sees the question was asked.
+
+**What approval binds.** A statement of the specification is a documented promise, so the rules the skills hold for one apply to it, such as `design` rules 1 and 2. Approving the issue approves its statements. The words are proposed: checking a statement against the finished code often changes its wording, so the merged page may word it differently where it means the same. A change of meaning is a change to the issue.
 
 ### A parent
 
@@ -97,7 +117,8 @@ Every item can be checked without judgement:
 - a named test, in a named suite, that fails without the fix;
 - for a change no test can see, such as a removal, searches and counts anyone can run: an `rg` that finds nothing, or a count that falls from one number to another;
 - the exact verification commands for what the fix touches;
-- every docs line that must change.
+- for an issue with a Specification section, one item that points to it and stands for every change to a specification page, so no statement is listed twice;
+- every other docs line that must change, such as a guide, a glossary, or a README outside the specification.
 
 Do not require a `RELEASES.md` entry for a product change. State the user-visible effect and any migration in the issue. Release workflows generate notes from merged pull requests.
 
@@ -211,7 +232,7 @@ A new issue gets an issue type, the labels its repository calls for, its parent 
 ## Before you post
 
 1. Check every claim against the target repository's current `main`, and record the commit under Scope. Check a claim about what a library does in the source of the version the lockfile pins.
-2. Count the visible words: `awk '{sub(/[[:space:]]+$/, "")} /^<details>/{exit} /^## /{h=$0; subs=(h=="## Sub-issues"); n+=NF; next} !subs{n+=NF; c[h]+=NF} END{for (k in c) if (k != "") print c[k], k; print n+0, "visible total"}' issue.md`. It prints the words under each heading, then the total, which counts the headings but not the sub-issue entries. Over a section's cap or the budget, cut, or move the detail into the agent instructions.
+2. Count the visible words: `awk '{sub(/[[:space:]]+$/, "")} /^<details>/{exit} /^## /{h=$0; subs=(h=="## Sub-issues" || h=="## Specification"); n+=NF; next} !subs{n+=NF; c[h]+=NF} END{for (k in c) if (k != "") print c[k], k; print n+0, "visible total"}' issue.md`. It prints the words under each heading, then the total, which counts the headings but not the sub-issue or Specification entries. Over a section's cap or the budget, cut, or move the detail into the agent instructions.
 3. Run the cold-reader check when the title or the visible part is new or changed, and revise until it passes. An edit that changes neither skips it, since the reader sees nothing else.
 4. Create with `url=$(gh issue create --repo "$repo" --title "$title" --body-file "$file" --type "$type")`, adding `--label "$label"` for each agreed label. For an edit, use `gh issue edit "$number" --repo "$repo" --body-file "$file"` and add `--title "$title"` only if the reviewed title changed. Read back the saved title and body from the same repository.
 5. For a new issue, apply the board placement and links agreed with the draft. If a step here fails, continue from `$url`: never run `gh issue create` again, which files a duplicate. Look up the project ID with `gh project view "$board" --owner "$owner" --format json --jq .id`, the Status field and option IDs with `gh project field-list "$board" --owner "$owner" --format json`, and each issue's node ID with `gh issue view "$number" --repo "$repo" --json id --jq .id`. Set `$new_id` to the new issue's node ID. Then:
