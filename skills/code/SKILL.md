@@ -316,7 +316,9 @@ Before writing tests, comments or docs, or changing a module boundary or
 public API, load the repository's skill for that topic if it has one.
 Implement the agreed steps and run their checks. Do not edit the issue during
 implementation or weaken a criterion to make the change pass. Note incidental
-drift, such as a moved line, for the PR description and carry on. If new
+drift, such as a moved line, for the PR description and carry on. A
+statement of the specification written in other words, with its meaning
+kept, is incidental drift: quote it as agreed and as written. If new
 evidence changes the fix or an acceptance criterion, stop and raise it with
 the maintainer in this thread, then return to step 3 with their decision.
 **A special case, flag or extra layer that the plan's Fit section did not

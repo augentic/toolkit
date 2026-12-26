@@ -74,6 +74,7 @@ prompt with:
   before judging it, and stop and say so if it does not
 - the issue link, its **Accepted when** items, and the approved plan,
   pasted in full
+- the issue's **Specification** section, where it has one, pasted in full
 - the simplify report's applied findings, its leads and its skipped
   findings
 - the rubric below, pasted in full
@@ -86,6 +87,14 @@ Judge the change against these standards, in this order:
    steps and decisions. Every line of the diff must trace to a plan step,
    or to a finding the simplify report lists as applied. A line that
    traces to neither is a finding.
+   Where the issue has a **Specification** section, each `adds` or
+   `changes` statement is on its page and the test it names exercises it,
+   and each `removes` statement is gone from its page. Where an entry says
+   no test can see the statement, the check it names stands in. A miss is
+   must-fix. A statement on its page in other words that mean the same is
+   no finding, and is listed as reworded. A statement whose meaning
+   differs from its entry, or a change to a statement of the specification
+   that the section does not list, is a decision.
 2. **Repository rules.** `AGENTS.md` and the docs it links: its
    invariants, code style and testing rules, and its map of modules or
    crates with their dependency direction, wherever the repository states
@@ -93,7 +102,9 @@ Judge the change against these standards, in this order:
    state is not a standard, so its absence is not a finding.
 3. **Topic rules.** For each topic the diff touches, read the repository's
    skill before judging it: `design` for modules, public items and
-   dependencies, `comments`, `tests`, and `docs`.
+   dependencies, `comments`, `tests`, and `docs`. Behaviour the diff adds
+   or alters that a user can observe, and that no page states, is must-fix
+   under `docs` rule 8.
 4. **Correctness.** Wrong results, missed error paths, panics in
    production code, broken invariants, behaviour with no test.
 5. **Fit.** Is the defect fixed where it is caused? Look for a special
@@ -163,12 +174,14 @@ and record the tree hash the way `/code` does. Report:
 - Decisions: what waits for the maintainer, or none
 - Follow-ups: each one, with any `/define` draft, or none
 - Out of plan: diff lines no plan step or applied simplification explains, or none
+- Reworded: each statement of the specification that merged in other words, quoted as agreed and as written, or none
 - Checks: each command run on the final tree, with its result
 - Not reviewed: paths, features or targets not covered
 ```
 
 End with a `## Handoff to /merge` block, following `/code`'s rules for
-each line. `Tested tree` and `Checks` come from this step. The status is
-**ready** only when no decision is open, no must-fix is unresolved and the
-suite passed on the final tree. Otherwise it is **blocked**, with the
-reason. Leave the change uncommitted.
+each line. `Tested tree` and `Checks` come from this step. Add to its
+`Drift:` line each reworded statement the previous handoff missed. The
+status is **ready** only when no decision is open, no must-fix is
+unresolved and the suite passed on the final tree. Otherwise it is
+**blocked**, with the reason. Leave the change uncommitted.

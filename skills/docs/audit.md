@@ -16,7 +16,8 @@ the record. Start from the whole repository, not a release or a diff.
 2. Check each page against the code. Trace commands, defaults, settings,
    API behaviour and examples to their implementation. Look the other
    way too: compare user-facing entry points and workflows with the
-   inventory to find missing instructions (rules 1 and 7).
+   inventory to find missing instructions and unstated behaviour (rules 1,
+   7 and 8).
 3. Compare pages by topic. Identify obsolete pages, duplication, mixed
    purposes, undefined terms, broken links and gaps between steps. Use the
    glossary; flag unknown terms rather than inventing definitions.
