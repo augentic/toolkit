@@ -12,10 +12,10 @@ disable-model-invocation: true
 
 `/code <issue>` starts a local planning session with the maintainer.
 If no GitHub issue reference is supplied, ask for one before starting.
-Claim the issue, review it, question whether it is worth doing, place it in
-the repository's direction, and present a plan with the issue changes it
-needs. **Wait for approval of that plan before editing the issue's text or
-implementing it.**
+Check any required issue approval, claim the issue, review it, question
+whether it is worth doing, place it in the repository's direction, and
+present a plan with the issue changes it needs. **Wait for approval of that
+plan before editing the issue's text or implementing it.**
 The endpoint is an uncommitted change ready for `/review` and then `/merge`,
 not a published or merged PR.
 
@@ -28,11 +28,71 @@ as authorization to take extra actions. Stop if the issue is closed or an open
 PR covers the same work. For a planned series, check for overlap rather than
 treating any linked PR as a duplicate.
 
-Then claim the issue, so that nobody else starts the same work: assign it to
-the maintainer and move it to **In progress** on its board. Invoking `/code`
-asks for the claim, so it needs no separate approval. Leave alone whatever is
-already set. Read the login you act as and what the issue holds, with `$repo`
-as its `OWNER/REPO`:
+### Issue approval
+
+The issue repository opts in by requiring independent issue approval and
+naming the label in its `AGENTS.md`, for example:
+
+> Require independent issue approval before `/code` claims or implements
+> an issue. Approval label: `approved`.
+
+Naming a label alone does not opt in. Without the requirement, skip this
+check and follow step 4's existing label rule. With it, **never add or
+renew the label**, even after plan approval. If the required label name
+is unclear, stop and ask.
+
+Check the individual issue, not its parent Outcome. Run the check before
+claiming it (before assignment or a board move), even if already assigned
+or running as a delivery worker. Repeat it before implementation in step 5.
+A read-only review or a blocked issue skips the claim and needs no approval
+to review. Neither a plan approval nor permission to approve your own plan
+is issue approval.
+
+Run [`bash skills/code/scripts/approval.sh "$repo#$number" --label "$approval_label"`](scripts/approval.sh)
+from Toolkit with the verified `$repo` (`OWNER/REPO`), issue number and
+label name. From a wrapper, stream the script from the same Toolkit revision
+as this runbook:
+
+```sh
+script=$(gh api 'repos/augentic/toolkit/contents/skills/code/scripts/approval.sh?ref=main' \
+  -H 'Accept: application/vnd.github.raw') &&
+  case "$script" in '#!/usr/bin/env bash'*) ;; *) false ;; esac &&
+  printf '%s\n' "$script" | bash -s -- "$repo#$number" --label "$approval_label"
+```
+
+The read-only check compares the last application of the current label
+with title and body edits. It uses the authenticated GitHub login, not the
+issue author. Require both the exit status and the matching issue's result:
+
+- **0, `approved`**: another user applied the label after the last edit.
+  They need not be an administrator. Proceed.
+- **3, `confirmation required`**: the implementer applied it and is an
+  active administrator of the owning GitHub organisation. Repository admin
+  rights alone do not qualify. Follow the confirmation rule below.
+- **Anything else**: stop. Report the issue and reason, make no further
+  writes and do not implement. If the label is stale, ask for it to be
+  removed and reapplied after the last edit. Never infer approval from
+  missing history or a failed check.
+
+GitHub cannot distinguish the person from an agent using their account.
+For status 3, show the maintainer the issue link, current title and login
+and ask directly in this conversation: **Do you explicitly authorize
+self-approval for this issue as currently written?** Never answer for them
+or accept a terminal prompt, flag, issue comment or standing grant.
+An unattended worker stops and escalates to the maintainer.
+
+Only an explicit yes in this session counts. Rerun the check after the
+reply. Reuse that confirmation only for the identical status 3 result
+(issue, login, label and application ID). Every edit requires a fresh label
+application, so a changed result needs a new decision under the rules above.
+Without confirmation, stop without acting.
+
+### Claim
+
+Claim the issue so nobody else starts the same work: assign it to the
+maintainer and move it to **In progress** on its board. Invoking `/code`
+asks for the claim subject to the check above. Leave alone whatever is
+already set. Read the login you act as and what the issue holds:
 
 ```sh
 gh api user --jq .login
@@ -218,8 +278,9 @@ saved body. If it already stands as written, leave it alone. For an approved
 patch-forward fix, open its follow-up issue with `/define` now, which sets
 that issue's labels, parent and board place, and link it from this issue.
 
-Then record the approval, where `AGENTS.md` names a label for it. Add the
-label last: after the agreed issue changes are saved, or straight away when
+If independent issue approval is required, leave the label alone and go
+to step 5. Otherwise, where `AGENTS.md` names a label, record plan approval
+last: after the agreed issue changes are saved, or straight away when
 the issue stands as written. A repository may remove the label when the
 issue's text changes, so it must follow the final wording. Read it back:
 
@@ -236,9 +297,7 @@ grant, for “review only”, or where `AGENTS.md` names no label. Never create
 the label, since who may add it is the repository's to enforce: if the edit
 fails because it doesn't exist, report that.
 
-Otherwise don't change labels, board state or assignments as a side
-effect: step 1's claim and the approval label are the only changes this
-skill makes to those of the issue being coded.
+Don't otherwise change labels, board state or assignments on this issue.
 
 ## 5. Implement and verify
 
@@ -246,7 +305,11 @@ Fetch `main` again. If it has moved since the review, recheck the claims the
 plan depends on and start from the new SHA; otherwise start from the reviewed
 one. Record the SHA you start from for the handoff. If the checkout holds
 edits that don't belong to this issue, stop and ask rather than mixing them
-in. Otherwise create a topic branch there (`git switch -c <topic> <sha>`);
+in. Before creating a branch or writing code, repeat step 1's
+[issue approval](#issue-approval) check where required, even if planning
+left the text alone. Any title or body edit, including an agreed planning
+edit, voids the old approval. Proceed only once the current wording passes.
+Then create a topic branch there (`git switch -c <topic> <sha>`);
 `/merge` commits it later.
 
 Before writing tests, comments or docs, or changing a module boundary or

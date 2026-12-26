@@ -24,4 +24,4 @@ The repository is reusable GitHub workflows, composite actions, and the shared m
 
 `actionlint` must pass on the head commit of a pull request that changes `.github/workflows/**` or `.github/actions/**`. `skills` must pass on one that changes `skills/**`, `.agents/skills/**` or `.github/workflows/skills.yaml`. Neither runs on any other pull request, and its absence there is not a failure: a pull request that changes none of these paths has no required check.
 
-`CodeQL`, `Analyze (actions)` and Claude Code Review are informational. A neutral or skipped result from them doesn't block. Their findings, and any failure, are still read and triaged.
+`CodeQL`, `Analyze (actions)`, Claude Code Review and [Claude Approvals](.claude/approvals.yml) are informational. Claude Approvals runs in observe mode. A neutral or skipped result from them doesn't block. Their findings, and any failure, are still read and triaged.
