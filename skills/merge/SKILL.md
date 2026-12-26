@@ -4,9 +4,8 @@ description: >-
   Push the thread's pending work to its open pull request in an augentic
   repository, or open a ready-for-review PR on first submission. Write the PR
   summary, follow CI and automated reviews, and repair verified issues within
-  a bounded budget.
-  Use only when the maintainer invokes /merge or Merge Changes, not when reviewing
-  code or editing this skill.
+  a bounded budget. Use only when the maintainer invokes /merge or Merge
+  Changes, not when reviewing code or editing this skill.
 disable-model-invocation: true
 metadata:
   delta-action: land
@@ -23,8 +22,9 @@ requests: “submit only” skips monitoring; for “monitor only”, identify a
 verify the existing PR, then go straight to the read-only snapshots below.
 Follow the repository's submission rules, including any requirement for
 separate maintainer authorization. Leave unrelated checkout edits out; ask if
-you cannot distinguish them from the thread's work. Approval and merge remain
-maintainer actions. Never enable auto-merge.
+you cannot distinguish them from the thread's work. Never approve the PR,
+override a rule, or merge it other than by the pinned auto-merge of
+[step 6](#follow-the-pr-to-green): who may land a change is the repository's.
 
 When taking work from `/code`, read the latest **Handoff to /merge**
 block in the implementation thread (this thread, or the parent of a Merge
@@ -84,7 +84,7 @@ Read the candidate from GitHub:
 
 ```sh
 gh pr view "$pr" --repo "$repo" \
-  --json number,url,title,state,isDraft,isCrossRepository,baseRefName,headRefName,headRefOid,mergeable,body
+  --json number,url,title,state,isDraft,isCrossRepository,baseRefName,headRefName,headRefOid,mergeable,autoMergeRequest,body
 ```
 
 For an update, verify the URL belongs to `$repo`, the PR is open, the head
@@ -122,13 +122,12 @@ the issue body.
 Every commit title this skill writes, repair and merge commits included, and
 every PR title it sets is plain: an imperative sentence in sentence case, at
 most 70 characters, with no trailing period, such as
-`Close settled bot threads in /merge`.
-**Never prefix a title with a Conventional Commits type or scope** (`fix:`,
-`chore:`, `feat(api):` and the like), even where the repository's history,
-contribution guide or tooling uses one. If a required check rejects a title
-for lacking a prefix, report it to the maintainer instead of adding one.
-A commit that already exists keeps its title: one the thread made earlier, or
-the source of a cherry-pick.
+`Close settled bot threads in /merge`. **Never prefix a title with a
+Conventional Commits type or scope** (`fix:`, `chore:`, `feat(api):` and the
+like), even where the repository's history, contribution guide or tooling
+uses one. If a required check rejects a title for lacking a prefix, report
+it to the maintainer instead of adding one. A commit that already exists
+keeps its title: one the thread made earlier, or the source of a cherry-pick.
 
 The PR title names the whole change from the merge base, because a squash
 merge can put it on the base branch. Record each title this skill sets as
@@ -215,11 +214,11 @@ final report.
    merge repair, check scope with `git show --remerge-diff "$candidate"`,
    which shows only how the conflicts were resolved, and with
    `git diff "refs/remotes/origin/$base...$candidate"`, the whole PR against
-   its base. The full local suite (such as `make ci`) belongs to
-   `/code`; report its handoff results rather than rerunning it. Unless the
-   repository requires a separate local submission check, run no local suite to
-   publish. Use GitHub's checks on the published head to determine whether the
-   PR is green.
+   its base. The full local suite (such as `make ci`) belongs to `/code`;
+   report its handoff results rather than rerunning it. Unless the
+   repository requires a separate local submission check, run no local suite
+   to publish. Use GitHub's checks on the published head to determine whether
+   the PR is green.
 
    In the PR description, identify the revision tested for each check and
    acceptance item (group results from the same revision). A handoff's
@@ -239,25 +238,31 @@ the merge base to the candidate (`git diff "origin/$base...$candidate"`), not
 just the latest push. Tell the reviewer what changes and why. Release notes
 are generated from merged PRs. Lead with the user-visible effect and call out
 breaking changes, migration steps and compatibility requirements when they
-apply. Do not duplicate the summary in `RELEASES.md`. A short
-paragraph or a few bullets is enough. Do not copy or wait for Bugbot's summary;
-its review findings are still triaged below.
+apply. Do not duplicate the summary in `RELEASES.md`. A short paragraph or a
+few bullets is enough. Do not copy or wait for Bugbot's summary; its review
+findings are still triaged below.
 
-Keep the summary between `<!-- MERGE_SUMMARY -->` and `<!-- /MERGE_SUMMARY -->`
-with the [title record](#write-titles) on the line after the opening marker
-and a visible `## Summary` heading inside. On an existing PR, refresh that
-block only if the summary or the title needs to change. On first use, replace
-a clearly delimited `<!-- CURSOR_SUMMARY -->` … `<!-- /CURSOR_SUMMARY -->` block in place,
-or add the new block if neither exists. Preserve contributor text, checks,
-issue references and thread links outside the block. If the boundaries are
-ambiguous, ask rather than guessing what to delete. If Cursor resumes writing
+The description holds blocks this skill owns, each between `<!-- NAME -->`
+and `<!-- /NAME -->` on lines of their own:
+
+- `MERGE_SUMMARY`: the [title record](#write-titles), then the summary
+  under a visible `## Summary` heading.
+- `ACCEPTED_WHEN`: each **Accepted when** item the PR owns, quoted in full
+  as a `>` line, with its evidence and the revision it ran on beside it.
+
+Find a block by its markers and add a missing one after those listed before it.
+An update replaces everything between a block's markers, and only when its content
+changes. Preserve all text outside the blocks. If a marker lacks its pair, repeats
+or is out of order, ask rather than guess what to delete. On first use, the summary
+block replaces a `CURSOR_SUMMARY` block in place. If Cursor resumes writing
 summaries, flag its **PR Summary** setting instead of repeatedly removing them.
 
 ## Push and verify the handoff
 
 1. For an update, recheck the same PR before pushing. If it closed, changed
-   base or head branch, or its `headRefOid` no longer equals `$start`, stop
-   and reassess. For a new PR, verify the proposed topic name is unused on
+   base or head branch, has `autoMergeRequest` set (GitHub could land the push
+   unverified), or its `headRefOid` no longer equals `$start`, stop and
+   reassess. For a new PR, verify the proposed topic name is unused on
    `origin`. If the push runs in a fresh shell, supply the recorded worktree
    path, inspected SHA and verified branch there. If any value was lost,
    repeat inspection and the PR or branch check; never substitute `HEAD`.
@@ -270,16 +275,15 @@ summaries, flag its **PR Summary** setting instead of repeatedly removing them.
    again; do not create another PR to get around it.
 
 2. **Existing PR:** the push itself updates the PR. Do not run `gh pr create`,
-   retarget it, or change its draft status. **New PR only:** open it ready for review.
-   Include the summary and the checks actually run. For a backport identify the release
-   line and source PR or commit. For issue-backed work, as after `/code`,
-   include the implementation thread link, evidence for the
-   **Accepted when** items this PR owns, and any drift. Title it as in
-   [Write titles](#write-titles). Use `Closes #<n>` for
-   the completing PR. For an agreed partial submission use `Part of #<n>` and
-   list the items left open for later PRs; do not claim them as satisfied.
-   Write the description to a file: the shell can mangle the backticks and
-   `$` of a body passed inline.
+   retarget it, or change its draft status. **New PR only:** open it ready for
+   review, titled as in [Write titles](#write-titles). Include the summary and
+   the checks actually run. For a backport identify the release line and
+   source PR or commit. For issue-backed work, as after `/code`, include the
+   implementation thread link, the `ACCEPTED_WHEN` block and any drift. Use
+   `Closes #<n>` for the completing PR. For an agreed partial submission use
+   `Part of #<n>` and list the items left open for later PRs; do not claim
+   them as satisfied. Write the description to a file: the shell can mangle
+   the backticks and `$` of a body passed inline.
 
    ```sh
    gh pr create --repo "$repo" --base "$base" --head "$branch" \
@@ -292,17 +296,16 @@ summaries, flag its **PR Summary** setting instead of repeatedly removing them.
    an update must retain its prior `isDraft` value. Stop on a discrepancy rather
    than undoing a maintainer's change.
 
-   Check the title, the summary and the revision labels on the evidence
-   against this head, including after repair pushes or when no new commit was needed. For an
-   issue-backed PR, verify the implementation link unless its omission was
-   agreed; add a missing link but ask before replacing a different one.
-   Apply updates to the freshly read description
-   in a single `gh pr edit` with the verified number, `--repo "$repo"` and
-   `--body-file`, adding `--title` only to retitle under
-   [Write titles](#write-titles). Skip the edit if nothing changed; otherwise
-   read back the title, body and head to verify it. “Monitor only” never
-   edits the PR. Unless asked to submit only, continue below on this verified
-   head.
+   Check the title, each block and the revision labels on the evidence
+   against this head, including after repair pushes or when no new commit
+   was needed. For an issue-backed PR, verify the implementation link unless
+   its omission was agreed; add a missing link but ask before replacing a
+   different one. Apply updates to the freshly read description in a single
+   `gh pr edit` with the verified number, `--repo "$repo"` and `--body-file`,
+   adding `--title` only to retitle under [Write titles](#write-titles). Skip
+   the edit if nothing changed; otherwise read back the title, body and head
+   to verify it. “Monitor only” never edits the PR. Unless asked to submit
+   only, continue below on this verified head.
 
 ## Follow the PR to green
 
@@ -448,16 +451,16 @@ by that number, rather than estimating it.
    Give the command a timeout no longer than the time left. It returns when
    every check has finished. Don't add `--fail-fast`: a failed informational
    check would make every rerun return at once while required checks are
-   still running. Just after a push it can exit
-   at once with no checks reported: wait a minute and run it again. Then take
-   the full snapshot from step 1. Check the actual states,
-   not just the CLI exit code. The repository's `AGENTS.md` lists its required
-   and informational checks. A required check that is missing, pending,
-   skipped, neutral, cancelled or failed is not a pass. A pending informational
-   reviewer check means its review is still in progress. If the repository
-   lists no required checks, ask the maintainer which ones gate the PR rather
-   than guessing. If an API read fails, don't treat missing data as success;
-   respect rate-limit backoff and the deadline.
+   still running. Just after a push it can exit at once with no checks
+   reported: wait a minute and run it again. Then take the full snapshot
+   from step 1. Check the actual states, not just the CLI exit code. The
+   repository's `AGENTS.md` lists its required and informational checks. A
+   required check that is missing, pending, skipped, neutral, cancelled or
+   failed is not a pass. A pending informational reviewer check means its
+   review is still in progress. If the repository lists no required checks,
+   ask the maintainer which ones gate the PR rather than guessing. If an API
+   read fails, don't treat missing data as success; respect rate-limit
+   backoff and the deadline.
 
    Report **green** only after two complete snapshots at least a minute apart
    on the same verified head show every required check passed, no informational
@@ -466,12 +469,32 @@ by that number, rather than estimating it.
    point-in-time result, not human approval or a guarantee that another
    comment won't arrive.
 
+6. **Turn on auto-merge once green** on `$candidate`, never at submission:
+   a reviewer with no required check may still be reviewing. All must hold:
+
+   - The repository's `AGENTS.md` lets `/merge` turn it on and names a method.
+   - The request is not “submit only”, “monitor only” or one that holds
+     landing for someone else, as a `/deliver` worker's does.
+   - If `AGENTS.md` names an approval label, the description names an issue with
+     `Closes` or `Part of`, and each lists the label now; a failed read doesn't pass:
+     `gh issue view "$issue" --repo "$issue_repo" --json labels`.
+
+   ```sh
+   gh pr merge "${number:?}" --repo "$repo" --auto --<method> --match-head-commit "${candidate:?}"
+   gh pr view "$number" --repo "$repo" --json autoMergeRequest,state
+   ```
+
+   GitHub lands nothing until every rule is met, and rechecks them as it lands; if
+   the PR meets them all already, `gh` lands it at once. A set `autoMergeRequest` means
+   auto-merge is on, and `MERGED` that it landed. Report a failed command's error.
+
 When the run ends, however it ends, remove each worktree it created with
 `git worktree remove "$candidate_dir"`. Keep one that holds a commit you did
 not push, and give its path. Never remove a worktree this run did not create.
 
 Finish with the PR URL, title, `head → base`, verified SHA, outcome (green,
-blocked, budget exhausted, or submit only), and repair pushes used. Link the
-failures and findings, with your verdict on each bot finding left open and why, and list
-the threads you resolved. Note the fixes and checks run, and identify anything
-still pending and the next maintainer action. Leave the PR open in its original review state.
+blocked, budget exhausted, or submit only), repair pushes used, and auto-merge: on,
+landed at once, failed with its error, or not turned on with the unmet condition.
+Link the failures and findings, with your verdict on each bot finding left open and
+why, and list the threads you resolved. Note the fixes and checks run, anything still
+pending and the next maintainer action. Leave an open PR in its original review state.

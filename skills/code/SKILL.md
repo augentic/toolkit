@@ -217,9 +217,28 @@ Update it in place, briefly comment on what changed and why, and verify the
 saved body. If it already stands as written, leave it alone. For an approved
 patch-forward fix, open its follow-up issue with `/define` now, which sets
 that issue's labels, parent and board place, and link it from this issue.
+
+Then record the approval, where `AGENTS.md` names a label for it. Add the
+label last: after the agreed issue changes are saved, or straight away when
+the issue stands as written. A repository may remove the label when the
+issue's text changes, so it must follow the final wording. Read it back:
+
+```sh
+gh issue edit "$number" --repo "$repo" --add-label "$approval_label"
+gh issue view "$number" --repo "$repo" --json labels
+```
+
+It passes when the label is listed. The label says a person agreed to the
+issue as written, and GitHub can't tell a label the agent adds from the
+maintainer's. So add it only when the maintainer approved this issue's plan
+in this session. Add none for a plan approved under a standing or delivery
+grant, for “review only”, or where `AGENTS.md` names no label. Never create
+the label, since who may add it is the repository's to enforce: if the edit
+fails because it doesn't exist, report that.
+
 Otherwise don't change labels, board state or assignments as a side
-effect: step 1's claim is the only change this skill makes to those of the
-issue being coded.
+effect: step 1's claim and the approval label are the only changes this
+skill makes to those of the issue being coded.
 
 ## 5. Implement and verify
 

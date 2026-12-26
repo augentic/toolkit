@@ -12,7 +12,7 @@ Shared runbooks for working on Augentic's repositories.
 | `code` | Claims an issue, reviews it, agrees a plan with the maintainer, then codes and verifies the change. |
 | `simplify` | Removes duplication, needless abstraction, dead code and wasted work from the current change, a crate or the whole repository, and proves behaviour is unchanged. |
 | `review` | Simplifies the change `/code` made, has a fresh reviewer judge it against its issue, plan and the repository's rules, fixes only what must be fixed, and refreshes the handoff for `/merge`. |
-| `merge` | Opens or updates the thread's pull request and follows its checks. A maintainer still merges the PR. |
+| `merge` | Opens or updates the thread's pull request and follows its checks. Where the repository allows, turns on auto-merge once the PR is green; otherwise a maintainer merges it. |
 | `tests` | Rules for writing and naming tests, and a whole-suite audit that replaces unit tests with integration coverage and consolidates overlapping integration tests. |
 
 ## Use the checked-in wrappers
@@ -55,6 +55,8 @@ most: without them every `/merge` stops to ask.
 |---|---|---|
 | That invoking `/merge` or **Merge Changes** authorizes committing the thread's work, pushing its topic branch and opening or updating its PR | `/merge` | Stops for separate authorization. |
 | The checks that must pass on a PR head, and the informational ones | `/merge` | Asks which checks gate the PR. |
+| The label that records the maintainer's approval of an issue | `/code`, `/merge` | `/code` applies no label, and `/merge` checks for none. |
+| That `/merge` may turn on auto-merge once a PR is green, and the merge method to use | `/merge` | Never turns on auto-merge. |
 | The verification and landing rules in each participating repository | `/deliver` | Holds the affected step and continues independent work. |
 | The full local suite that verifies an implementation | `/code`, `/simplify`, `/review` | Says the suite did not run and which checks ran instead. |
 | Where to record a blocker when a decision must wait | `/code` | Records it in the thread. |
@@ -124,6 +126,15 @@ cannot add work to the delivery.
 In progress on its board, leaving alone whichever you have already done. It
 stops if the issue is assigned to someone else, unless you asked only for a
 review, which claims nothing.
+
+When you approve a `/code` plan yourself, `/code` records it on the issue
+with the approval label your repository's `AGENTS.md` names. A plan
+approved under a standing or delivery grant gets no label. Where
+`AGENTS.md` also lets `/merge` turn on auto-merge, it does so once the PR
+is green and every issue the PR closes or is part of carries the label.
+GitHub then lands the change under the repository's own rules, with no
+override. A repository whose `AGENTS.md` says neither works as before: you
+merge the PR.
 
 Use `/simplify` to simplify the thread's own change before `/merge`. It
 edits straight away, since the result is read in the same diff. Name a
