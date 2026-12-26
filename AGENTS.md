@@ -24,4 +24,6 @@ The repository is reusable GitHub workflows, composite actions, and the shared m
 
 `actionlint` must pass on the head commit of a pull request that changes `.github/workflows/**` or `.github/actions/**`. `skills` must pass on one that changes `skills/**`, `.agents/skills/**` or `.github/workflows/skills.yaml`. Neither runs on any other pull request, and its absence there is not a failure: a pull request that changes none of these paths has no required check.
 
-`CodeQL`, `Analyze (actions)` and Claude Code Review are informational. A neutral or skipped result from them doesn't block. Their findings, and any failure, are still read and triaged.
+`CodeQL`, `Analyze (actions)`, Claude Code Review and `Claude Approvals` are informational. A neutral or skipped result from them doesn't block. Their findings, and any failure, are still read and triaged.
+
+[`.claude/approvals.yml`](.claude/approvals.yml) is the Claude Approvals organisation policy for omnia, omnia-backends, omnia-exemplar, emery, emery-adapters and toolkit. A change to it takes effect in all six repositories when it merges, not at a Toolkit release. A repository's own root policy file replaces an organisation rule for the files it covers, except a rule marked `nested: inherit`. Claude Approvals judges a pull request by the policy on `main`, so one that changes the policy is not judged by its own copy. Read Claude's validity comment on that copy before landing it: an invalid policy fails the check in every covered repository.

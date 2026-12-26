@@ -1,0 +1,56 @@
+# .claude/approvals.yml: the organisation policy for omnia, omnia-backends,
+# omnia-exemplar, emery, emery-adapters and toolkit. Every path names one of
+# them, so no rule reaches another repository. An `org:toolkit/` path covers
+# this config repository's own files.
+version: 1
+mode: observe
+rules:
+  - purpose: "A change takes two people. When Claude's review passes, its author is enough."
+    paths:
+      - "org:omnia/**"
+      - "org:omnia-backends/**"
+      - "org:omnia-exemplar/**"
+      - "org:emery/**"
+      - "org:emery-adapters/**"
+      - "org:toolkit/**"
+    verdict: { claude: comments, seats: 2 }
+    override:
+      - { if: "claude/code_review = pass", verdict: { claude: comments, seats: 1 } }
+    findings:
+      resolution:
+        claude/code_review: [humans, "!pr/authors"]
+  - purpose: "A change to how changes are reviewed, built or published takes one person who is not an author."
+    paths:
+      - "org:omnia/.github/**"
+      - "org:omnia/**/.claude/**"
+      - "org:omnia/.agents/**"
+      - "org:omnia/AGENTS.md"
+      - "org:omnia/supply-chain/**"
+      - "org:omnia/crates/*/wit/**"
+      - "org:omnia-backends/.github/**"
+      - "org:omnia-backends/**/.claude/**"
+      - "org:omnia-backends/.agents/**"
+      - "org:omnia-backends/AGENTS.md"
+      - "org:omnia-backends/supply-chain/**"
+      - "org:omnia-exemplar/.github/**"
+      - "org:omnia-exemplar/**/.claude/**"
+      - "org:omnia-exemplar/.agents/**"
+      - "org:omnia-exemplar/AGENTS.md"
+      - "org:omnia-exemplar/supply-chain/**"
+      - "org:emery/.github/**"
+      - "org:emery/**/.claude/**"
+      - "org:emery/.agents/**"
+      - "org:emery/AGENTS.md"
+      - "org:emery/supply-chain/**"
+      - "org:emery-adapters/.github/**"
+      - "org:emery-adapters/**/.claude/**"
+      - "org:emery-adapters/.agents/**"
+      - "org:emery-adapters/AGENTS.md"
+      - "org:emery-adapters/supply-chain/**"
+      - "org:toolkit/.github/**"
+      - "org:toolkit/**/.claude/**"
+      - "org:toolkit/.agents/**"
+      - "org:toolkit/AGENTS.md"
+      - "org:toolkit/supply-chain/**"
+    nested: inherit
+    verdict: { claude: comments, seats: [{ count: 1, from: [humans, "!pr/authors"] }] }
