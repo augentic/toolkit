@@ -24,7 +24,7 @@ The repository is reusable GitHub workflows, composite actions, and the shared m
 
 `/merge` requires [Claude Approvals](.claude/approvals.yml) to pass on the head commit of every pull request before reporting it green, even though GitHub does not require the check on `main`. Report a missing human approval to the maintainer rather than trying to fix it with a push.
 
-Claude Approvals runs in enforce mode. A change normally needs two people, but the author alone can suffice when Claude Code Review passes. Changes to the policy, skills or other review, build or publishing rules always need a non-author's approval.
+Claude Approvals runs in enforce mode. A change normally needs two people. When Claude Code Review passes, one is enough and Claude can submit the approving review. Changes to the policy, the governance and contribution rules, agent instructions, skills or other review, build or publishing rules always need a non-author's approval.
 
 `actionlint` must also pass on the head commit of a pull request that changes `.github/workflows/**` or `.github/actions/**`. `skills` must pass on one that changes `skills/**`, `.agents/skills/**` or `.github/workflows/skills.yaml`. Neither check is required outside its listed paths.
 
