@@ -13,4 +13,6 @@ metadata:
 Read the full [Augentic merge runbook](https://raw.githubusercontent.com/augentic/toolkit/main/skills/merge/SKILL.md)
 before making any Git or GitHub changes. If you cannot read it in full, stop
 and report why. Follow it within this repository's submission rules and the
-maintainer's requested scope. Do not merge the pull request or enable auto-merge.
+maintainer's requested scope. Do not approve the pull request or merge it any
+other way than by auto-merge, which is turned on only as the runbook and this
+repository's `AGENTS.md` allow.

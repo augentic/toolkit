@@ -8,10 +8,11 @@ Shared runbooks for working on Augentic's repositories.
 | `design` | Design rules, an audit across all crates in a repository, and a separate cross-repository design review. |
 | `docs` | Rules for developer documentation, and an audit of accuracy, coverage and organisation across all pages. |
 | `define` | Drafts or revises a GitHub issue. |
+| [deliver](deliver/SKILL.md) | Coordinates the required sub-issues of one GitHub Outcome across repositories and verifies its exit criteria. |
 | `code` | Claims an issue, reviews it, agrees a plan with the maintainer, then codes and verifies the change. |
 | `simplify` | Removes duplication, needless abstraction, dead code and wasted work from the current change, a crate or the whole repository, and proves behaviour is unchanged. |
 | `review` | Simplifies the change `/code` made, has a fresh reviewer judge it against its issue, plan and the repository's rules, fixes only what must be fixed, and refreshes the handoff for `/merge`. |
-| `merge` | Opens or updates the thread's pull request and follows its checks. A maintainer still merges the PR. |
+| `merge` | Opens or updates the thread's pull request and follows its checks. Where the repository allows, turns on auto-merge once the PR is green; otherwise a maintainer merges it. |
 | `tests` | Rules for writing and naming tests, and a whole-suite audit that replaces unit tests with integration coverage and consolidates overlapping integration tests. |
 
 ## Use the checked-in wrappers
@@ -21,10 +22,13 @@ Toolkit and the Omnia and Emery repositories check in the same wrappers under
 and the quality skills `comments`, `tests`, `docs` and `design`. Each
 wrapper reads its canonical
 runbook from toolkit's `main` at invocation time. No separate install is
-needed. Repository-specific rules still live in each repository's `AGENTS.md`.
+needed. `/deliver` is opt-in: a repository offers it when it checks in
+`.agents/skills/deliver/SKILL.md`, so look for that file rather than a
+list here. Repository-specific rules still live in each repository's `AGENTS.md`.
 
 To adopt these skills in another repository, copy toolkit's
 [define](../.agents/skills/define/SKILL.md),
+[deliver](../.agents/skills/deliver/SKILL.md),
 [code](../.agents/skills/code/SKILL.md),
 [simplify](../.agents/skills/simplify/SKILL.md),
 [review](../.agents/skills/review/SKILL.md),
@@ -36,7 +40,7 @@ To adopt these skills in another repository, copy toolkit's
 give the repository's `AGENTS.md` the rules below.
 Update procedures in the canonical runbooks under `skills/`, not the wrappers.
 
-The `/define`, `/code`, `/simplify`, `/review` and `/merge` wrappers stop when they
+The `/define`, `/deliver`, `/code`, `/simplify`, `/review` and `/merge` wrappers stop when they
 cannot read their runbook. A quality wrapper loads in the middle of other work, so when it
 cannot read its runbook it says so and the agent follows the repository's own
 rules alone. An audit or design review stops.
@@ -51,6 +55,10 @@ most: without them every `/merge` stops to ask.
 |---|---|---|
 | That invoking `/merge` or **Merge Changes** authorizes committing the thread's work, pushing its topic branch and opening or updating its PR | `/merge` | Stops for separate authorization. |
 | The checks that must pass on a PR head, and the informational ones | `/merge` | Asks which checks gate the PR. |
+| The label that records the maintainer's approval of an issue | `/code`, `/merge` | `/code` applies no label, and `/merge` checks for none. |
+| [Independent issue approval](code/SKILL.md#issue-approval) before claiming and implementing an issue, with the label name | `/code` | Naming a label alone keeps the existing plan approval rule. |
+| That `/merge` may turn on auto-merge once a PR is green, and the merge method to use | `/merge` | Never turns on auto-merge. |
+| The verification and landing rules in each participating repository | `/deliver` | Holds the affected step and continues independent work. |
 | The full local suite that verifies an implementation | `/code`, `/simplify`, `/review` | Says the suite did not run and which checks ran instead. |
 | Where to record a blocker when a decision must wait | `/code` | Records it in the thread. |
 | The glossary | `/define`, `/docs` | Explains each term where it uses it. |
@@ -109,10 +117,35 @@ Run `npx skills update` later to pick up changes.
 Use `/define` to draft or revise an issue, `/code <issue>` to work on
 one, `/review` to check the result, and `/merge` to submit it.
 
-`/code` first claims its issue: it assigns the issue to you and moves it to
+Use `/deliver owner/repo#123 --plan-only` to preview the required
+sub-issues of one Outcome without claiming work. For execution, omit
+`--plan-only` and include the [session mandate](deliver/SKILL.md#2-mandate-and-upfront-decisions).
+The Outcome defines scope. A board can help prioritize its issues but
+cannot add work to the delivery.
+
+If your repository requires [independent issue approval](code/SKILL.md#issue-approval),
+`/code` checks the individual issue before claiming it and again before
+implementation. Another person must apply the label after the last title
+or body edit. If you applied it yourself, you must be an active GitHub
+organisation administrator and explicitly confirm self-approval in the
+conversation for that issue as written. `/code` never applies the label
+in this mode.
+
+To claim an issue, `/code` assigns it to you and moves it to
 In progress on its board, leaving alone whichever you have already done. It
 stops if the issue is assigned to someone else, unless you asked only for a
 review, which claims nothing.
+
+If you don't require independent issue approval, `/code` records a plan
+you approve yourself with the label your repository's `AGENTS.md` names.
+A plan approved under a standing or delivery grant gets no label.
+
+In either mode, if `AGENTS.md` lets `/merge` turn on auto-merge, it does
+so once the PR is green and every issue the PR closes or is part of
+carries the label, if one is configured. `/merge` checks only that the
+label is present, not who applied it or whether the issue has changed
+since. GitHub then lands the change under the repository's own rules,
+with no override. Otherwise you merge the PR.
 
 Use `/simplify` to simplify the thread's own change before `/merge`. It
 edits straight away, since the result is read in the same diff. Name a

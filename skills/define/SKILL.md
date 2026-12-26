@@ -51,11 +51,12 @@ An agent never settles a design question. It asks, recommends and says why. Once
 
 A parent issue's visible part has its own headings:
 
-1. **Goal.** What the work delivers, what is done, and what comes next, in at most three sentences.
-2. **Sub-issues.** One line each, in reading order: the link, what it does in at most 15 words, and "done" or "blocked on …" where that applies.
-3. **Decisions needed**, as above.
+1. **Outcome.** The result the work delivers, what is done, and what comes next, in at most three sentences.
+2. **Exit criteria.** One bullet per criterion: a result anyone can demonstrate without judgement, in plain words. The outcome is complete when every criterion is shown to hold, whether or not every sub-issue is closed.
+3. **Sub-issues.** One line each, in reading order: the link, what it does in at most 15 words, and "done" or "blocked on …" where that applies.
+4. **Decisions needed**, as above.
 
-The sub-issue lines fall outside the 200-word budget. Findings with no issue of their own, the rules the work keeps, set-aside ideas and prior art go under Detail in its agent instructions. A parent needs no Scope or Accepted when, since its sub-issues carry the work.
+The sub-issue lines fall outside the 200-word budget. GitHub's native sub-issue links, in any repository, decide which issues belong to the parent. The Sub-issues list mirrors them and never adds or removes one. How to demonstrate each exit criterion, with its exact commands, goes under Detail. Findings with no issue of their own, the rules the work keeps, set-aside ideas and prior art go under Detail in its agent instructions. A parent needs no Scope or Accepted when, since its sub-issues carry the work.
 
 ## The agent instructions
 
@@ -157,9 +158,18 @@ A new issue gets an issue type, the labels its repository calls for, its parent 
    ```
 
    If no board links the target, say so and file without one. If more than one does, ask. Read the board's README with `gh project view "$board" --owner "$owner" --format json --jq .readme`. It defines the board's issue types, statuses, fields and ranking rule. Where it differs from this skill, follow it.
-2. **Choose the type** from the organization's issue types, as the README describes them. A parent is usually a Goal.
+2. **Choose the type** from the organization's issue types, as the README describes them. Use each type's name as the organization lists it, since a README can lag a rename:
+
+   ```sh
+   gh api graphql -F owner="$owner" -f query='
+     query($owner: String!) {
+       organization(login: $owner) { issueTypes(first: 25) { nodes { name description isEnabled } } }
+     }' --jq '.data.organization.issueTypes.nodes[] | select(.isEnabled)'
+   ```
+
+   A parent is usually an Outcome.
 3. **Choose the labels** AGENTS.md calls for, such as those that keep a breaking, cross-repo or security change for a local plan. Use only labels the repository has, as `gh label list --repo "$repo" --limit 1000 --json name,description` lists them. Without `--limit`, it lists only the first 30. Never create one: if AGENTS.md names a label the repository lacks, say so with the draft. Where AGENTS.md calls for none, apply none.
-4. **Find the parent.** An issue that delivers part of an open parent's goal is its sub-issue. Name the parent, and where the new line goes in its Sub-issues list. A follow-up to finished work has no parent; it names that work under Source.
+4. **Find the parent.** An issue that delivers part of an open parent's outcome is its sub-issue. Name the parent, and where the new line goes in its Sub-issues list. A follow-up to finished work has no parent; it names that work under Source.
 5. **Find the blockers.** An issue is blocked by each open issue that must finish first, in any repository. It blocks each open issue that can't start until it finishes. These match Lands in under Scope and Ordering. A wait on something that isn't an issue, such as a release or a decision, is named in the issue and gets no link. Work that only touches the same files is a conflict file under Scope, not a blocker.
 6. **Judge its priority** against the board's other open work, using the README's ranking rule. Read the Todo column in board order:
 
@@ -181,7 +191,22 @@ A new issue gets an issue type, the labels its repository calls for, its parent 
      }' --jq '.data.organization.projectV2.items.nodes[] | select(.status.name == "Todo")'
    ```
 
-   Put the issue in Todo only when it is ready to start, with nothing open blocking it and no decision pending, and it ranks high enough for a short Todo list. Place it right after the last item that should come before it, and name the items either side with a one-line reason. Otherwise put it in Backlog, where order implies no priority. For a Goal, recommend a Horizon, and set it only once the maintainer agrees.
+   Where step 4 found a parent, read its Horizon from the parent's own board item. The parent may be in another repository and on another board, so set `$parent_owner`, `$parent_name` and `$parent_number` from its reference:
+
+   ```sh
+   gh api graphql -F owner="$parent_owner" -F name="$parent_name" -F number="$parent_number" -f query='
+     query($owner: String!, $name: String!, $number: Int!) {
+       repository(owner: $owner, name: $name) {
+         issue(number: $number) {
+           projectItems(first: 10) { nodes { project { number title } horizon: fieldValueByName(name: "Horizon") { ... on ProjectV2ItemFieldSingleSelectValue { name } } } }
+         }
+       }
+     }' --jq '.data.repository.issue.projectItems.nodes[] | {board: .project.number, title: .project.title, horizon: .horizon.name}'
+   ```
+
+   A parent on no board, or with no Horizon set, is not Now. Show the Horizon you read with the draft.
+
+   A sub-issue of an Outcome whose Horizon is Now goes in Todo, even while something blocks it, because Todo shows the order that Outcome's work will be done in. Place it below every issue it waits for and in its parent's sub-issue order, with work that waits on something outside GitHub last. Any other issue goes in Todo only when it is ready to start, with nothing open blocking it and no decision pending, and it ranks high enough to start next. Place it right after the last item that should come before it. For an issue placed in Todo, name the items either side with a one-line reason. An issue that meets neither condition goes in Backlog, where order implies no priority. For an Outcome, recommend a Horizon, and set it only once the maintainer agrees.
 
 ## Before you post
 
@@ -226,7 +251,7 @@ A new issue gets an issue type, the labels its repository calls for, its parent 
 
    Then add the issue's line to the parent's Sub-issues list where the draft placed it. That one-line edit to the parent needs no comment and no cold-reader check.
 
-   Read back the type, labels and status with `gh issue view "$url" --json issueType,labels,projectItems`, and the links with the issue's `parent`, `blockedBy` and `blocking` fields in GraphQL. Rerun the Todo query to confirm the position.
+   Read back the type, labels and status with `gh issue view "$url" --json issueType,labels,projectItems`, and the links with the issue's `parent`, `blockedBy` and `blocking` fields in GraphQL. For a parent, also read its `subIssues` and check that its Sub-issues list names exactly those issues. Rerun the Todo query to confirm the position.
 
 Post only when the maintainer asked you to file or update the issue, directly or through a skill such as `/code`. Otherwise show the draft and stop.
 
@@ -234,7 +259,7 @@ The cold-reader check uses a fresh, read-only subagent. Asking to file or update
 
 > Read only the issue below and the glossary. Do not open other files or search code. In three sentences, say what the problem is, why it happens and what the fix is. Then list every word, name or issue reference you could not understand.
 
-For a parent, the second sentence asks instead what the goal is, what its sub-issues do, and what is still undecided.
+For a parent, the three sentences say instead what the outcome is, how its exit criteria show it is met, and what its sub-issues do and what is still undecided.
 
 The draft passes when the summary matches what you meant and nothing left on the list is a gap in the draft. A gap is a term used without explanation, a contradiction, or a case left out. A link the reader could not open, or a request for detail the agent instructions hold, needs no change. Revise the draft, never the prompt, and use a new subagent for each re-check. After three rounds that don't pass, stop and show the maintainer the draft with the gaps still on the list.
 
@@ -242,6 +267,7 @@ The draft passes when the summary matches what you meant and nothing left on the
 
 - Rewrite in place, so the body reads as one current statement. Never append an "Update" section.
 - An issue in the earlier shape, with a Summary heading and collapsed Implementation notes, is rewritten into this one whenever it is edited.
+- A parent in the earlier shape, with a Goal heading, is rewritten whenever it is edited: Goal becomes Outcome, and its finish line becomes Exit criteria. Where the body states no checkable finish line, draft the criteria and show them to the maintainer before posting. Check its Sub-issues list against its native sub-issues, and say where they differ rather than changing the links.
 - When a fact changed, say what changed and why in a comment of at most three sentences.
 - Leave the issue type, labels, board status and position, and sub-issue links alone. If the edit changes what the issue waits for or blocks, say so and ask before changing its blocking links.
 
