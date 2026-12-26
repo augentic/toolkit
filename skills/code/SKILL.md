@@ -370,7 +370,8 @@ End your report with this block, under this exact heading, so `/review` and
 - Topic branch: `<name>`
 - Tested tree: `<hash>`
 - Status: ready
-- Fit: at the cause, local by design, or patch-forward with its follow-up issue
+- Fit: copy the approved plan's Fit in full: where it lives, promises touched,
+  classification (including any follow-up issue), siblings and what is not built.
 - Checks: each command run on the tested tree, with its result
 - Accepted when: each item this PR owns, with its evidence
 - Later PRs: the items agreed for later PRs, or none

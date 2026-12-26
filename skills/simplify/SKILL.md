@@ -217,7 +217,7 @@ If the change carries a handoff from [`/code`](../code/SKILL.md) and you
 edited a file, its tested tree is stale, and [`/merge`](../merge/SKILL.md)
 reads only the latest handoff. End the report with that block again, under
 its exact `## Handoff to /merge` heading and by `/code`'s rules for each
-line. `Tested tree` is `<after>`, and `Checks` are the commands of step 5
-with their results on the final tree. Every other line stands as `/code`
-wrote it. Without this, `/merge` reports the suite as not run on the tree
-it commits.
+line. Copy the previous handoff's `Fit:` unchanged. Update only `Tested tree`
+to `<after>` and `Checks` to the commands of step 5 with their results on
+the final tree. Without this, `/merge` reports the suite as not run on
+the tree it commits.

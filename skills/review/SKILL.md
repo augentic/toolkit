@@ -180,7 +180,8 @@ and record the tree hash the way `/code` does. Report:
 ```
 
 End with a `## Handoff to /merge` block, following `/code`'s rules for
-each line. `Tested tree` and `Checks` come from this step. Add to its
+each line. Copy the previous handoff's `Fit:` unchanged.
+`Tested tree` and `Checks` come from this step. Add to its
 `Drift:` line each reworded statement the previous handoff missed. The
 status is **ready** only when no decision is open, no must-fix is
 unresolved and the suite passed on the final tree. Otherwise it is

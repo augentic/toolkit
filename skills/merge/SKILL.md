@@ -233,14 +233,12 @@ final report.
 
 ## Write the PR summary
 
-`/merge` writes the summary in the **PR description**. Use the full diff from
-the merge base to the candidate (`git diff "origin/$base...$candidate"`), not
-just the latest push. Tell the reviewer what changes and why. Release notes
-are generated from merged PRs. Lead with the user-visible effect and call out
-breaking changes, migration steps and compatibility requirements when they
-apply. Do not duplicate the summary in `RELEASES.md`. A short paragraph or a
-few bullets is enough. Do not copy or wait for Bugbot's summary; its review
-findings are still triaged below.
+Summarize the full diff (`git diff "origin/$base...$candidate"`), not just
+the latest push. In the **PR description**, briefly explain what changes
+and why. Lead with the user-visible effect, noting breaking changes, migration
+steps and compatibility requirements. Release notes come from merged PRs;
+don't repeat the summary in `RELEASES.md`. Don't copy or wait for Bugbot's
+summary; still triage its findings below.
 
 The description holds blocks this skill owns, each between `<!-- NAME -->`
 and `<!-- /NAME -->` on lines of their own:
@@ -249,8 +247,11 @@ and `<!-- /NAME -->` on lines of their own:
   under a visible `## Summary` heading.
 - `ACCEPTED_WHEN`: each **Accepted when** item the PR owns, quoted in full
   as a `>` line, with its evidence and the revision it ran on beside it.
+- `PLAN`: copy the handoff's `Fit:` in full inside `<details>` with
+  `<summary>Approved plan</summary>`. Without a handoff, never add, replace
+  or remove `PLAN`: only a handoff supplies an approved plan.
 
-Find a block by its markers and add a missing one after those listed before it.
+Find each applicable block by its markers and add it in order if missing.
 An update replaces everything between a block's markers, and only when its content
 changes. Preserve all text outside the blocks. If a marker lacks its pair, repeats
 or is out of order, ask rather than guess what to delete. On first use, the summary
@@ -277,9 +278,9 @@ summaries, flag its **PR Summary** setting instead of repeatedly removing them.
 2. **Existing PR:** the push itself updates the PR. Do not run `gh pr create`,
    retarget it, or change its draft status. **New PR only:** open it ready for
    review, titled as in [Write titles](#write-titles). Include the summary and
-   the checks actually run. For a backport identify the release line and
-   source PR or commit. For issue-backed work, as after `/code`, include the
-   implementation thread link, the `ACCEPTED_WHEN` block and any drift. Use
+   checks actually run. For backports, name the release line and source PR or
+   commit. For issue-backed work, include the implementation thread link,
+   `ACCEPTED_WHEN` and any drift. With a handoff, include `PLAN`. Use
    `Closes #<n>` for the completing PR. For an agreed partial submission use
    `Part of #<n>` and list the items left open for later PRs; do not claim
    them as satisfied. Write the description to a file: the shell can mangle
@@ -296,16 +297,15 @@ summaries, flag its **PR Summary** setting instead of repeatedly removing them.
    an update must retain its prior `isDraft` value. Stop on a discrepancy rather
    than undoing a maintainer's change.
 
-   Check the title, each block and the revision labels on the evidence
-   against this head, including after repair pushes or when no new commit
-   was needed. For an issue-backed PR, verify the implementation link unless
-   its omission was agreed; add a missing link but ask before replacing a
+   Check the title, blocks and evidence revisions against this head, even
+   after repairs or without a new commit. Without a handoff, verify `PLAN`
+   stayed unchanged or absent. For an issue-backed PR, verify the implementation
+   link unless its omission was agreed; add a missing link but ask before replacing a
    different one. Apply updates to the freshly read description in a single
    `gh pr edit` with the verified number, `--repo "$repo"` and `--body-file`,
    adding `--title` only to retitle under [Write titles](#write-titles). Skip
    the edit if nothing changed; otherwise read back the title, body and head
-   to verify it. “Monitor only” never edits the PR. Unless asked to submit
-   only, continue below on this verified head.
+   to verify it. “Monitor only” never edits the PR. “Submit only” stops here.
 
 ## Follow the PR to green
 
