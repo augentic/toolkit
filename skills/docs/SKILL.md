@@ -26,7 +26,7 @@ Cite a rule by its number, as in "rule 2".
 
 | Mode | When | Do |
 | --- | --- | --- |
-| write | Your change makes a page wrong or incomplete, adds behaviour a user can observe that no page states, or needs a new page. This is the default. | Follow [Write](#write). |
+| write | Your change makes a page wrong or incomplete, adds or alters behaviour a user can observe that no page states, or needs a new page. This is the default. | Follow [Write](#write). |
 | audit | The maintainer asks for `/docs audit`. | Read [audit.md](audit.md) in full and follow it. |
 
 Never start an audit yourself. An audit edits and moves pages the current
@@ -37,8 +37,8 @@ now covers all pages. Never widen a request silently.
 ## Write
 
 1. **Scope.** The pages your change makes wrong or incomplete, the page
-   that should state any behaviour it adds (rule 8), and any new page it
-   needs. Leave every other page as it is, even one that breaks a
+   that should state any behaviour it adds or alters (rule 8), and any new
+   page it needs. Leave every other page as it is, even one that breaks a
    rule. Note the breach in your report instead, for the next audit.
 2. **Find the pages.** Search the docs, READMEs and examples for what you
    changed: the setting, command, type, default or error text. If the task
