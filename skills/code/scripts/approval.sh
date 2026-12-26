@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 from datetime import datetime
+from urllib.parse import quote
 
 
 QUERY = """
@@ -19,7 +20,7 @@ query($owner: String!, $name: String!, $number: Int!,
       url updatedAt lastEditedAt
       labels(first: 100, after: $labels) {
         totalCount pageInfo { hasNextPage endCursor }
-        nodes { id name }
+        nodes { id }
       }
       timelineItems(first: 100, after: $timelineItems,
                     itemTypes: [LABELED_EVENT, UNLABELED_EVENT, RENAMED_TITLE_EVENT]) {
@@ -106,12 +107,7 @@ def timestamp(value):
     return datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ")
 
 
-def application(label, last_edit, records):
-    target = next((item["id"] for item in records["labels"].values()
-                   if item["name"] == label), None)
-    if not target:
-        raise ValueError(f"missing label {label!r}")
-
+def application(target, last_edit, records):
     changes = []
     edits = []
     for event in records["timelineItems"].values():
@@ -153,8 +149,13 @@ def main(args):
         return 2
     owner, name, number = match.groups()
     try:
+        # Let GitHub resolve case differences. Match the same label ID on the
+        # issue and its timeline, not a locally normalised spelling.
+        target = api(f"repos/{owner}/{name}/labels/{quote(label, safe='')}")["node_id"]
         worker, last_edit, records = history(owner, name, int(number))
-        author, event = application(label, last_edit, records)
+        if target not in records["labels"]:
+            raise ValueError(f"missing label {label!r}")
+        author, event = application(target, last_edit, records)
         if author != worker:
             print(f"{ref}: approved by @{author} for @{worker}")
             return 0
@@ -182,7 +183,7 @@ def self_test():
     ref = "acme/engine#42"
     worker = {"login": "builder", "__typename": "User"}
     other = {"login": "reviewer", "__typename": "User"}
-    label = {"name": "approved", "id": "L"}
+    label = {"id": "L"}
 
     def page(nodes, more=False):
         return {"nodes": nodes, "totalCount": len(nodes),
@@ -203,7 +204,7 @@ def self_test():
     admin = {"state": "active", "role": "admin", "user": worker, "organization": {"login": "acme"}}
 
     def check(scenario, status, reason, *, events=None, membership=None, viewer=worker,
-              next_updated=None, **fields):
+              next_updated=None, spelling="approved", **fields):
         issue = {"url": "https://github.com/acme/engine/issues/42", "updatedAt": date(5),
                  "lastEditedAt": None, "labels": page([label]), "userContentEdits": page([]),
                  "timelineItems": page([first] if events is None else events), **fields}
@@ -220,6 +221,9 @@ def self_test():
                     if next_updated:
                         issue["updatedAt"] = next_updated
                 response = {"data": {"viewer": viewer, "repository": {"issue": issue}}}
+            elif command[4].startswith("repos/acme/engine/labels/"):
+                assert command[4:] == [f"repos/acme/engine/labels/{spelling}"] and input is None
+                response = {"name": "approved", "node_id": label["id"]}
             else:
                 assert command[4:] == ["user/memberships/orgs/acme"] and membership is not None
                 assert input is None
@@ -230,13 +234,15 @@ def self_test():
 
         output = StringIO()
         with patch.object(subprocess, "run", github), redirect_stdout(output):
-            actual = main([ref, "--label", "approved"])
+            actual = main([ref, "--label", spelling])
         line = output.getvalue()
         if actual != status or not line.startswith(ref + ": ") or reason not in line:
             sys.exit(f"{scenario}: expected {status} / {reason}, got {actual} / {line}")
         print(f"ok: {scenario}")
 
     check("independent reviewer", 0, "approved by @reviewer for @builder")
+    check("different label case", 0, "approved by @reviewer", spelling="Approved")
+    check("different label ID", 1, "missing label", labels=page([{"id": "other"}]))
     check("different issue", 1, "cannot verify the requested issue",
           url="https://github.com/acme/engine/issues/43")
     check("missing label", 1, "missing label", labels=page([]))

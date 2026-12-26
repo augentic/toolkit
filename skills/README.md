@@ -142,9 +142,10 @@ A plan approved under a standing or delivery grant gets no label.
 
 In either mode, if `AGENTS.md` lets `/merge` turn on auto-merge, it does
 so once the PR is green and every issue the PR closes or is part of
-carries the label, if one is configured. GitHub then lands the change
-under the repository's own rules, with no override. Otherwise you merge
-the PR.
+carries the label, if one is configured. `/merge` checks only that the
+label is present, not who applied it or whether the issue has changed
+since. GitHub then lands the change under the repository's own rules,
+with no override. Otherwise you merge the PR.
 
 Use `/simplify` to simplify the thread's own change before `/merge`. It
 edits straight away, since the result is read in the same diff. Name a
