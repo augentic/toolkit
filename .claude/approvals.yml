@@ -10,7 +10,18 @@ rules:
     findings:
       resolution:
         claude/code_review: [humans, "!pr/authors"]
-  - purpose: "A change to how changes are reviewed, built or published takes one person who is not an author."
-    paths: [".github/**", "**/.claude/**", ".agents/**", "AGENTS.md", "skills/**", "mise/**", "supply-chain/**"]
+  - purpose: "A change to how changes are reviewed, approved, built or published takes one person who is not an author."
+    paths:
+      - ".github/**"
+      - "**/.claude/**"
+      - ".agents/**"
+      - "**/AGENTS.md"
+      - "**/CLAUDE.md"
+      - "**/CLAUDE.local.md"
+      - "GOVERNANCE.md"
+      - "CONTRIBUTING.md"
+      - "skills/**"
+      - "mise/**"
+      - "supply-chain/**"
     nested: inherit
     verdict: { claude: comments, seats: [{ count: 1, from: [humans, "!pr/authors"] }] }
