@@ -22,6 +22,10 @@ The repository is reusable GitHub workflows, composite actions, and the shared m
 
 ## Pull request checks
 
-`actionlint` must pass on the head commit of a pull request that changes `.github/workflows/**` or `.github/actions/**`. `skills` must pass on one that changes `skills/**`, `.agents/skills/**` or `.github/workflows/skills.yaml`. Neither runs on any other pull request, and its absence there is not a failure: a pull request that changes none of these paths has no required check.
+`/merge` requires [Claude Approvals](.claude/approvals.yml) to pass on the head commit of every pull request before reporting it green, even though GitHub does not require the check on `main`. Report a missing human approval to the maintainer rather than trying to fix it with a push.
 
-`CodeQL`, `Analyze (actions)`, Claude Code Review and [Claude Approvals](.claude/approvals.yml) are informational. Claude Approvals runs in observe mode. A neutral or skipped result from them doesn't block. Their findings, and any failure, are still read and triaged.
+Claude Approvals runs in enforce mode. A change normally needs two people, but the author alone can suffice when Claude Code Review passes. Changes to the policy, skills or other review, build or publishing rules always need a non-author's approval.
+
+`actionlint` must also pass on the head commit of a pull request that changes `.github/workflows/**` or `.github/actions/**`. `skills` must pass on one that changes `skills/**`, `.agents/skills/**` or `.github/workflows/skills.yaml`. Neither check is required outside its listed paths.
+
+`CodeQL`, `Analyze (actions)` and Claude Code Review are informational. A neutral or skipped result does not block on its own, but only a passing Claude Code Review lowers the approval requirement. Read and triage findings and failures from all checks.

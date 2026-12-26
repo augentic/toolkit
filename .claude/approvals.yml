@@ -1,6 +1,6 @@
 # .claude/approvals.yml
 version: 1
-mode: observe
+mode: enforce
 rules:
   - purpose: "A change takes two people. When Claude's review passes, its author is enough."
     paths: ["**"]
