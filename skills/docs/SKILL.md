@@ -2,9 +2,9 @@
 name: docs
 description: >-
   Rules for writing developer documentation. Use when a change adds or
-  alters behaviour that a docs page, README or example describes, or when
-  writing a new page. Review all pages for accuracy, gaps and duplication
-  only when the maintainer asks for /docs audit.
+  alters behaviour a user can observe, whether or not a page describes it
+  yet, or when writing a new page. Review all pages for accuracy, gaps and
+  duplication only when the maintainer asks for /docs audit.
 ---
 
 # Docs
@@ -26,7 +26,7 @@ Cite a rule by its number, as in "rule 2".
 
 | Mode | When | Do |
 | --- | --- | --- |
-| write | Your change makes a page wrong or incomplete, or needs a new page. This is the default. | Follow [Write](#write). |
+| write | Your change makes a page wrong or incomplete, adds or alters behaviour a user can observe that no page states, or needs a new page. This is the default. | Follow [Write](#write). |
 | audit | The maintainer asks for `/docs audit`. | Read [audit.md](audit.md) in full and follow it. |
 
 Never start an audit yourself. An audit edits and moves pages the current
@@ -36,7 +36,8 @@ now covers all pages. Never widen a request silently.
 
 ## Write
 
-1. **Scope.** The pages your change makes wrong or incomplete, and any new
+1. **Scope.** The pages your change makes wrong or incomplete, the page
+   that should state any behaviour it adds or alters (rule 8), and any new
    page it needs. Leave every other page as it is, even one that breaks a
    rule. Note the breach in your report instead, for the next audit.
 2. **Find the pages.** Search the docs, READMEs and examples for what you
@@ -49,5 +50,6 @@ now covers all pages. Never widen a request silently.
 5. **Check.** Run the docs build and doc tests the repository names. If
    they cannot run, say so.
 6. **Report.** The pages you changed, each with the code path its new
-   statements were checked against. Then, only if there is something to
-   say: a rule you could not meet and why, or a breach you saw and left.
+   statements were checked against, citing rule 8 for a statement no page
+   held before. Then, only if there is something to say: a rule you could
+   not meet and why, or a breach you saw and left.
