@@ -248,9 +248,10 @@ and `<!-- /NAME -->` on lines of their own:
 - `ACCEPTED_WHEN`: each **Accepted when** item the PR owns, quoted in full
   as a `>` line, with its evidence and the revision it ran on beside it.
 - `PLAN`: copy the handoff's `Fit:` in full inside `<details>` with
-  `<summary>Approved plan</summary>`. Without a handoff, omit this block.
+  `<summary>Approved plan</summary>`. Without a handoff, never add, replace
+  or remove `PLAN`: only a handoff supplies an approved plan.
 
-Find a block by its markers and add a missing one after those listed before it.
+Find each applicable block by its markers and add it in order if missing.
 An update replaces everything between a block's markers, and only when its content
 changes. Preserve all text outside the blocks. If a marker lacks its pair, repeats
 or is out of order, ask rather than guess what to delete. On first use, the summary
@@ -296,16 +297,15 @@ summaries, flag its **PR Summary** setting instead of repeatedly removing them.
    an update must retain its prior `isDraft` value. Stop on a discrepancy rather
    than undoing a maintainer's change.
 
-   Check the title, each block and the revision labels on the evidence
-   against this head, including after repair pushes or when no new commit
-   was needed. For an issue-backed PR, verify the implementation link unless
-   its omission was agreed; add a missing link but ask before replacing a
+   Check the title, blocks and evidence revisions against this head, even
+   after repairs or without a new commit. Without a handoff, verify `PLAN`
+   stayed unchanged or absent. For an issue-backed PR, verify the implementation
+   link unless its omission was agreed; add a missing link but ask before replacing a
    different one. Apply updates to the freshly read description in a single
    `gh pr edit` with the verified number, `--repo "$repo"` and `--body-file`,
    adding `--title` only to retitle under [Write titles](#write-titles). Skip
    the edit if nothing changed; otherwise read back the title, body and head
-   to verify it. “Monitor only” never edits the PR. Unless asked to submit
-   only, continue below on this verified head.
+   to verify it. “Monitor only” never edits the PR. “Submit only” stops here.
 
 ## Follow the PR to green
 
