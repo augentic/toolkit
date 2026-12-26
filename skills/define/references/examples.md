@@ -16,7 +16,7 @@ omnia#556 (an outbound HTTP request that sets no timeout waits with no limit) wa
 | Decisions needed | 292 |
 | Accepted when | 261 |
 
-Rewritten, the visible part is under 300 words, and nothing is lost. What the maintainer doesn't need in order to decide moved into the agent instructions. The code pointers and tests are abridged here.
+Rewritten, the visible part is under 300 words, not counting its Specification entries, and nothing is lost. What the maintainer doesn't need in order to decide moved into the agent instructions. The code pointers and tests are abridged here.
 
 ````markdown
 Title: An outbound HTTP request with no timeout can wait for ever
@@ -32,6 +32,15 @@ Omnia's default HTTP [backend](https://github.com/augentic/omnia/blob/main/docs/
 ## Fix
 
 Give the default backend a limit for each wait a request can leave unset: the first byte of the reply, and each gap in its body. Past a limit the request fails as unavailable, which the guest can handle. Breaking: a long poll or slow upload with no timeout of its own must now set one, or an operator raises the limits.
+
+## Specification
+
+- `docs/reference/configuration.md`, Default backends: `adds`
+  - **Now:** "`HTTP_FIRST_BYTE_TIMEOUT_MS`, default `10000`: for an outbound HTTP request that sets no first-byte timeout of its own, added to the connect timeout to give the total wait for the head of the reply, counted from the start of the send (20 seconds with both defaults). Past it the request fails with `connection-read-timeout`. `0` is refused."
+  - **Test:** `http_outgoing_timeout` and `zero_outgoing_timeouts`, in the HTTP suite.
+- `docs/reference/configuration.md`, Default backends: `adds`
+  - **Now:** "`HTTP_BETWEEN_BYTES_TIMEOUT_MS`, default `60000`: for an outbound HTTP request that sets no between-bytes timeout of its own, how long the reply's body may go without a byte. Past it the body fails with `connection-read-timeout`. `0` is refused."
+  - **Test:** `http_outgoing_timeout` and `zero_outgoing_timeouts`, in the HTTP suite.
 
 ## Decisions needed
 
@@ -52,7 +61,7 @@ Give the default backend a limit for each wait a request can leave unset: the fi
 
 - `http_outgoing_timeout`, the HTTP suite's test of outbound timeouts in `crates/wasi-http/tests/http.rs`, runs over `HttpDefault` with both defaults lowered to 200 milliseconds. Its guest, `crates/test-programs/programs/http/outgoing_timeout.rs`, also sends its two stalled requests, a reply that never comes and a body that stops short, with no timeouts of their own. Each fails with `connection-read-timeout`, the short body's eight bytes arriving first. The local server accepted four connections, so every timeout fired on a connection it held. The test bounds its own wait, so without the fix it fails at that bound rather than hanging.
 - `zero_connect_timeout`, in the same suite, becomes `zero_outgoing_timeouts`. It loads `0` for each of `HTTP_CONNECT_TIMEOUT`, `HTTP_FIRST_BYTE_TIMEOUT_MS` and `HTTP_BETWEEN_BYTES_TIMEOUT_MS` through `ConnectOptions::load_from`, and gets an error naming the variable. Unset, the three are 10 seconds, 10,000 milliseconds and 60,000 milliseconds. It fails without the fix.
-- `docs/reference/configuration.md` lists both settings beside `HTTP_CONNECT_TIMEOUT`, each with its default, that `0` is refused, and that a request's own timeout overrides it.
+- The configuration reference states each entry under **Specification**, in words that mean the same.
 - `cargo nextest run -p omnia-wasi-http --all-features`, `cargo clippy --all-features`, `cargo clippy -p test-programs --lib --bins --examples --all-features --target wasm32-wasip3`, and `cargo +nightly fmt --all --check` pass.
 
 **Detail**
@@ -117,7 +126,8 @@ What changed:
 - The problem, its cause and the fix each fit in three sentences, and the problem opens with what a user sees.
 - The background, the table of cases and what changes for each kind of user moved under Detail.
 - Each decision kept its question and a recommendation with one reason. The rest of its case moved under Detail.
-- Accepted when moved into the agent instructions unchanged. It is the implementer's checklist, and the maintainer reads it again on the pull request.
+- The fix is breaking, so it gains a Specification section. Each entry quotes a setting as the configuration reference will give it, with the recommended answers to its decisions, and changes with the Fix if the maintainer chooses otherwise.
+- Accepted when moved into the agent instructions, its docs line now pointing to the Specification section. It is the implementer's checklist, and the maintainer reads it again on the pull request.
 
 ## Accepted when for a fix
 
@@ -136,7 +146,7 @@ Each item is checked without judgement:
 
 - The first names the suite, the entry point and the expected error, and says it fails without the fix.
 - The second pins the default, so the fix cannot change it by accident.
-- The third names the docs page and what it records.
+- The third names the docs page and what it records. The fix breaks nothing that worked, so the issue has no Specification section and the docs line stays on the list.
 - The last lists the exact commands for the crate the fix touches.
 
 ## Accepted when for a removal
@@ -161,6 +171,44 @@ Checking either means rereading the issue's tables to find the names. For its fi
 ```
 
 Each search names the place an item lived, not the whole tree, since the plugin crate and the deployment manifest keep a `registry_config` of their own.
+
+## A feature's Specification section
+
+omnia#682 (make a mount grant read-only unless it asks for write) listed the pages and headings to change, and its new wording was first read in its pull request. Had the section been drafted before the code, at omnia `3356e460`, its entries for the configuration reference would have read:
+
+```markdown
+## Specification
+
+- `docs/reference/configuration.md`, Deployment manifest (`omnia.toml`), the `mounts` grant: `changes`
+  - **Was:** "An entry is a name, which keeps the access the deployment gave the mount, or a table `{ name = "src", writable = false }`, which reaches it read-only through the guest's preopen, `omnia:vcs`, and the model workspaces it lends."
+  - **Now:** "A name such as `"src"` grants read-only access, as does `{ name = "src" }`. Set `writable = true` in a matching entry to ask for write access. The same access applies to the guest's preopens, `omnia:vcs` and the workspaces it lends a model."
+  - **Test:** `read_only_grants_tables`, in the manifest tests; `grants_read_only` and `grants_writable`, in the grants suite; `vcs_read_only`, in the VCS suite; and `model_workspace_read_only_grant`, in the model suite.
+- `docs/reference/configuration.md`, Deployment manifest (`omnia.toml`), the `mounts` grant: `changes`
+  - **Was:** "Where two entries reach one mount, read-only wins."
+  - **Now:** "For example, `["*", { name = "out", writable = true }]` reaches every mount but asks to write only `out`, regardless of entry order."
+  - **Test:** `mount_builders`, in the core grants tests.
+- `docs/reference/configuration.md`, Deployment manifest (`omnia.toml`), the `mounts` grant: `adds`
+  - **Now:** "If the deployment makes a mount read-only, a grant that asks to write it still passes startup, and the guest's writes fail."
+  - **Test:** `grants_writable`, in the grants suite.
+- `docs/reference/configuration.md`, Deployment manifest (`omnia.toml`), the `mounts` grant: `removes`
+  - **Was:** "An omitted `writable` is `false`, as in a `[[mount]]`, and `writable = true` is refused, since a grant only lowers access."
+```
+
+Its Accepted when would then list the docs once:
+
+```markdown
+- [ ] The pages state each entry under **Specification**, in words that mean the same.
+- [ ] `docs/glossary.md` (Grants, Mount) and `docs/guides/multi-guest-deployments.md` (the grants example and the `mounts` bullet) describe the new rule.
+```
+
+- Each entry names the page and heading, so the reviewer finds the statement without reading the diff.
+- A `changes` or `removes` entry quotes the page as it stands, so the maintainer sees what goes as well as what comes.
+- The `changes` and `adds` entries each name a test from the issue's Accepted when. A removal needs none.
+- Each statement says what an operator writes and what a guest can then do. None names a type or a source file, so a refactoring leaves it true.
+- The glossary and the guide are not the specification, so they stay on the list as docs lines.
+- Each test is the one that sees that part of the statement: the manifest test for the syntax, and a suite for each place the access applies.
+- The merged page split the first changed statement into two paragraphs. The meaning held, so that was no change to the issue.
+- The pull request renamed the manifest test to `grants_mount_entries`.
 
 ## A parent, before and after
 

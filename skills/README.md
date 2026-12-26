@@ -65,6 +65,7 @@ most: without them every `/merge` stops to ask.
 | The security policy | `/define` | Asks before filing a vulnerability. |
 | The conflict files | `/define`, `/code` | Scope says “none”. |
 | The labels a change needs, such as those that keep it for a local plan | `/define` | Applies no label. |
+| The specification: the pages that state what the software does, or the tool that keeps it | `/define` | Uses the reference pages, READMEs and interface definitions it finds, and says it assumed so. |
 | The comment rules | `/comments` | Uses its own rules alone. |
 | The testing policy: which boundaries tests drive, and which unit tests may stay | `/tests` | Keeps a unit test only where no public boundary reaches the behaviour, and says it assumed so. |
 | The names another file must match, such as tests a macro pairs with fixtures | `/tests` | Finds them by search and lists what it assumed. |
