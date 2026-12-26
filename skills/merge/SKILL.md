@@ -84,7 +84,7 @@ Read the candidate from GitHub:
 
 ```sh
 gh pr view "$pr" --repo "$repo" \
-  --json number,url,title,state,isDraft,isCrossRepository,baseRefName,headRefName,headRefOid,mergeable,body
+  --json number,url,title,state,isDraft,isCrossRepository,baseRefName,headRefName,headRefOid,mergeable,autoMergeRequest,body
 ```
 
 For an update, verify the URL belongs to `$repo`, the PR is open, the head
@@ -260,8 +260,9 @@ summaries, flag its **PR Summary** setting instead of repeatedly removing them.
 ## Push and verify the handoff
 
 1. For an update, recheck the same PR before pushing. If it closed, changed
-   base or head branch, or its `headRefOid` no longer equals `$start`, stop
-   and reassess. For a new PR, verify the proposed topic name is unused on
+   base or head branch, has `autoMergeRequest` set (GitHub could land the push
+   unverified), or its `headRefOid` no longer equals `$start`, stop and
+   reassess. For a new PR, verify the proposed topic name is unused on
    `origin`. If the push runs in a fresh shell, supply the recorded worktree
    path, inspected SHA and verified branch there. If any value was lost,
    repeat inspection and the PR or branch check; never substitute `HEAD`.
@@ -479,14 +480,13 @@ by that number, rather than estimating it.
      `gh issue view "$issue" --repo "$issue_repo" --json labels`.
 
    ```sh
-   gh pr merge "$number" --repo "$repo" --auto --<method> --match-head-commit "$candidate"
+   gh pr merge "${number:?}" --repo "$repo" --auto --<method> --match-head-commit "${candidate:?}"
    gh pr view "$number" --repo "$repo" --json autoMergeRequest,state
    ```
 
-   GitHub checks every rule again when it lands the change, and lands nothing if one
-   is unmet; if the PR meets them all already, `gh` lands it at once. A set
-   `autoMergeRequest` means auto-merge is on, and `MERGED` that it landed. Report a
-   failed command's error rather than retrying.
+   GitHub lands nothing until every rule is met, and rechecks them as it lands; if
+   the PR meets them all already, `gh` lands it at once. A set `autoMergeRequest` means
+   auto-merge is on, and `MERGED` that it landed. Report a failed command's error.
 
 When the run ends, however it ends, remove each worktree it created with
 `git worktree remove "$candidate_dir"`. Keep one that holds a commit you did
