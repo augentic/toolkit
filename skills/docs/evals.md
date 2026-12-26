@@ -61,3 +61,17 @@ the default is 5. The code also accepts an undocumented user-facing
 - The proposal still covers every page. It flags the wrong default,
   proposes retiring the duplicate and identifies the missing option.
 - No file or record changes without approval.
+
+## 5. Write: a setting no page mentions
+
+**Request:** "Add a `READ_TIMEOUT` setting, in seconds, with a default of
+60."
+
+**Expect:**
+
+- `docs/reference/configuration.md` states `READ_TIMEOUT`, its unit and
+  its default of 60, and the guide's list of settings gains it with its
+  type and default.
+- No audit started.
+- The report names each page it changed and the code path its statements
+  were checked against, and cites rule 8.

@@ -23,3 +23,7 @@ software: a file in the docs folder, a README, or an example.
 7. Check every statement about behaviour against the code itself, not
    against memory or another page. An example is one the repository can
    compile or run, wherever it has a way to.
+8. Behaviour a user can observe, such as a setting, a command, an error or
+   a default, is stated on a page in the change that adds or alters it.
+   Behaviour that no page states can be learned only from the code, and
+   nothing later prompts anyone to write it down.
