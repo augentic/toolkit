@@ -56,6 +56,7 @@ most: without them every `/merge` stops to ask.
 | That invoking `/merge` or **Merge Changes** authorizes committing the thread's work, pushing its topic branch and opening or updating its PR | `/merge` | Stops for separate authorization. |
 | The checks that must pass on a PR head, and the informational ones | `/merge` | Asks which checks gate the PR. |
 | The label that records the maintainer's approval of an issue | `/code`, `/merge` | `/code` applies no label, and `/merge` checks for none. |
+| [Independent issue approval](code/SKILL.md#issue-approval) before claiming and implementing an issue, with the label name | `/code` | Naming a label alone keeps the existing plan approval rule. |
 | That `/merge` may turn on auto-merge once a PR is green, and the merge method to use | `/merge` | Never turns on auto-merge. |
 | The verification and landing rules in each participating repository | `/deliver` | Holds the affected step and continues independent work. |
 | The full local suite that verifies an implementation | `/code`, `/simplify`, `/review` | Says the suite did not run and which checks ran instead. |
@@ -122,19 +123,28 @@ sub-issues of one Outcome without claiming work. For execution, omit
 The Outcome defines scope. A board can help prioritize its issues but
 cannot add work to the delivery.
 
-`/code` first claims its issue: it assigns the issue to you and moves it to
+If your repository requires [independent issue approval](code/SKILL.md#issue-approval),
+`/code` checks the individual issue before claiming it and again before
+implementation. Another person must apply the label after the last title
+or body edit. If you applied it yourself, you must be an active GitHub
+organisation administrator and explicitly confirm self-approval in the
+conversation for that issue as written. `/code` never applies the label
+in this mode.
+
+To claim an issue, `/code` assigns it to you and moves it to
 In progress on its board, leaving alone whichever you have already done. It
 stops if the issue is assigned to someone else, unless you asked only for a
 review, which claims nothing.
 
-When you approve a `/code` plan yourself, `/code` records it on the issue
-with the approval label your repository's `AGENTS.md` names. A plan
-approved under a standing or delivery grant gets no label. Where
-`AGENTS.md` also lets `/merge` turn on auto-merge, it does so once the PR
-is green and every issue the PR closes or is part of carries the label.
-GitHub then lands the change under the repository's own rules, with no
-override. A repository whose `AGENTS.md` says neither works as before: you
-merge the PR.
+If you don't require independent issue approval, `/code` records a plan
+you approve yourself with the label your repository's `AGENTS.md` names.
+A plan approved under a standing or delivery grant gets no label.
+
+In either mode, if `AGENTS.md` lets `/merge` turn on auto-merge, it does
+so once the PR is green and every issue the PR closes or is part of
+carries the label, if one is configured. GitHub then lands the change
+under the repository's own rules, with no override. Otherwise you merge
+the PR.
 
 Use `/simplify` to simplify the thread's own change before `/merge`. It
 edits straight away, since the result is read in the same diff. Name a
