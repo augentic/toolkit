@@ -15,9 +15,10 @@ It answers one question: does this change do what was agreed, by this
 repository's rules? It does not ask whether the change could be written
 differently. A review that finds nothing to fix is a good result.
 
-Invoking `/review` authorizes the reviewer agent in step 2 and edits
-within the change's approved scope. It does not authorize editing the
-issue, committing or pushing.
+Invoking `/review` authorizes the reviewer agent in step 2, edits within
+the change's approved scope, and the edit to the issue that step 3 makes
+when the maintainer's answer to a decision changes it. It does not
+authorize any other edit to the issue, committing or pushing.
 
 ## 0. Gather the inputs
 
@@ -144,7 +145,7 @@ change cold and can be wrong. Give each finding a verdict:
 | Finding | What happens to it |
 | --- | --- |
 | must-fix, confirmed | Fix it with the smallest change inside the plan. If the fix would go beyond the plan, it is a decision. |
-| decision | Stop. Put it to the maintainer with your recommendation. Do not fix it. |
+| decision | Stop. Put it to the maintainer with your recommendation. Do not fix it. If their answer changes what a statement of the specification means, or an **Accepted when** item, update the issue with `/define` before you fix it, as `/code` does when a plan changes the issue. |
 | follow-up | List it, with a `/define` draft if it is worth an issue. Do not apply it. |
 | rejected | List it with the evidence that contradicts it. |
 
@@ -174,6 +175,7 @@ and record the tree hash the way `/code` does. Report:
 - Fixed: each must-fix by ID, and how
 - Rejected: each finding with its evidence, or none
 - Decisions: what waits for the maintainer, or none
+- Issue changes: each edit this review made to the issue, with the decision behind it, or none
 - Follow-ups: each one, with any `/define` draft, or none
 - Out of plan: diff lines no plan step or applied simplification explains, or none
 - Reworded: each statement of the specification that merged in other words, quoted as agreed and as written, or none
@@ -186,5 +188,8 @@ each line. Copy the previous handoff's `Fit:` unchanged.
 `Tested tree` and `Checks` come from this step. Add to its
 `Drift:` line each reworded statement the previous handoff missed. The
 status is **ready** only when no decision is open, no must-fix is
-unresolved and the suite passed on the final tree. Otherwise it is
-**blocked**, with the reason. Leave the change uncommitted.
+unresolved and the suite passed on the final tree. Where the repository
+requires independent issue approval and this review edited the issue, it
+is ready only once `/code`'s approval check passes on the edited issue.
+Otherwise it is **blocked**, with the reason. Leave the change
+uncommitted.
