@@ -20,6 +20,8 @@ Leave `RELEASES.md` to release preparation. Describe user-visible changes, break
 
 The repository is reusable GitHub workflows, composite actions, and the shared mise tasks of [`mise/rust.toml`](mise/rust.toml); there is nothing to build here. There are two checks. `lint.yaml` runs [actionlint](https://github.com/rhysd/actionlint) over `.github/workflows/` and `.github/actions/`: run `actionlint -color` from the repository root before handing over. `skills.yaml` runs [`skills/check.sh`](skills/check.sh) over the agent skills: after a change under `skills/` or `.agents/skills/`, run `bash skills/check.sh`, and `bash skills/check.sh --self-test` if you changed the script. If a check cannot run, say exactly why. The workflows and tasks are exercised by the consuming repositories, not here.
 
+Specification: the runbooks under `skills/`, `skills/README.md`, the descriptions of the skill wrappers under `.agents/skills/`, `README.md`, the declared inputs, secrets and outputs of each workflow and action under `.github/`, and the tasks in `mise/rust.toml`.
+
 ## Pull request checks
 
 `/merge` requires [Claude Approvals](.claude/approvals.yml) to pass on the head commit of every pull request before reporting it green, even though GitHub does not require the check on `main`. Report a missing human approval to the maintainer rather than trying to fix it with a push.
