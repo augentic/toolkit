@@ -57,11 +57,7 @@ The maintainer agrees what the software will promise before anyone writes the co
 
 Where AGENTS.md says a tool keeps the specification, and proposes and approves each change itself, leave the section out. Say in one sentence of Fix that the change to the specification is proposed through that tool, so the change has one home and one approval.
 
-**Entries.** One bullet per statement, headed by the page's path, its heading, and one of `adds`, `changes` or `removes`. Under it:
-
-- **Was:** for `changes` and `removes`, the statement quoted as it stands at the Checked at commit.
-- **Now:** for `adds` and `changes`, the statement in the words proposed for the page.
-- **Test:** for `adds` and `changes`, the test that proves the statement, by suite and name. It is one of the issue's Accepted when tests. Where no test can see the statement, say so and give the check that stands in, as [Accepted when](#accepted-when) allows.
+**Entries.** Group the statements by page: a line with the page's path, then one bullet per statement. A bullet gives the page's heading, one of `adds`, `changes` or `removes`, and for `adds` and `changes` the statement in the words proposed for the page. A `removes` bullet names the statement in a few words. The wording a statement replaces and the test that proves it go in the agent instructions, under Detail and Tests.
 
 A statement says only what a user can observe. It names no internal function, type or source file, so it stays true through a refactoring. An issue that needs the section but changes no statement has the single entry `none`, with the reason, so the reader sees the question was asked.
 
@@ -101,10 +97,10 @@ Keep a blank line after `<summary>` and before `</details>`, or GitHub shows the
    - Lands in: the repos, and the issues it depends on or blocks.
    - Checked at: the `main` commit its claims were checked against.
 2. **Accepted when.** The checklist the fix is built and reviewed against. See below.
-3. **Detail.** What the visible part leaves out: background concepts, the cause case by case, what changes for each kind of user, the full case for a recommendation, and gaps left out of scope.
+3. **Detail.** What the visible part leaves out: background concepts, the cause case by case, what changes for each kind of user, the full case for a recommendation, and gaps left out of scope. For an issue with a Specification section, one bullet per `changes` or `removes` statement: its page, the opening words of the statement as the section gives it, enough to match one bullet, and the statement quoted as it stands at the Checked at commit.
 4. **Alternatives considered.** One line each, with why not.
 5. **Where the code is.** Code pointers, as permalinks at the Checked at commit.
-6. **Tests.** What to add or change, and the tests to copy.
+6. **Tests.** What to add or change, and the tests to copy. For an issue with a Specification section, first one bullet per `adds` or `changes` statement: its page, the opening words of the statement as the section gives it, enough to match one bullet, and the test that proves it, by suite and name. It is one of the issue's Accepted when tests. Where no test can see the statement, say so and give the check that stands in, as [Accepted when](#accepted-when) allows.
 7. **Ordering.** Every issue this one waits for, blocks, or can't be worked on beside.
 8. **Source.** Where the finding came from, review IDs such as `R-2` included.
 
