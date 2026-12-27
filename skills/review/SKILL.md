@@ -74,7 +74,9 @@ prompt with:
   before judging it, and stop and say so if it does not
 - the issue link, its **Accepted when** items, and the approved plan,
   pasted in full
-- the issue's **Specification** section, where it has one, pasted in full
+- the issue's **Specification** section, where it has one, pasted in full,
+  with the replaced wording and the test its agent instructions give for
+  each statement
 - the simplify report's applied findings, its leads and its skipped
   findings
 - the rubric below, pasted in full
@@ -88,13 +90,13 @@ Judge the change against these standards, in this order:
    or to a finding the simplify report lists as applied. A line that
    traces to neither is a finding.
    Where the issue has a **Specification** section, each `adds` or
-   `changes` statement is on its page and the test it names exercises it,
-   and each `removes` statement is gone from its page. Where an entry says
-   no test can see the statement, the check it names stands in. A miss is
-   must-fix. A statement on its page in other words that mean the same is
-   no finding, and is listed as reworded. A statement whose meaning
-   differs from its entry, or a change to a statement of the specification
-   that the section does not list, is a decision.
+   `changes` statement is on its page and the test the issue names for it
+   exercises it, and each `removes` statement is gone from its page. Where
+   the issue says no test can see the statement, the check it names stands
+   in. A miss is must-fix. A statement on its page in other words that
+   mean the same is no finding, and is listed as reworded. A statement
+   whose meaning differs from its entry, or a change to a statement of the
+   specification that the section does not list, is a decision.
 2. **Repository rules.** `AGENTS.md` and the docs it links: its
    invariants, code style and testing rules, and its map of modules or
    crates with their dependency direction, wherever the repository states

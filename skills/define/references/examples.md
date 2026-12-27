@@ -35,12 +35,10 @@ Give the default backend a limit for each wait a request can leave unset: the fi
 
 ## Specification
 
-- `docs/reference/configuration.md`, Default backends: `adds`
-  - **Now:** "`HTTP_FIRST_BYTE_TIMEOUT_MS`, default `10000`: for an outbound HTTP request that sets no first-byte timeout of its own, added to the connect timeout to give the total wait for the head of the reply, counted from the start of the send (20 seconds with both defaults). Past it the request fails with `connection-read-timeout`. `0` is refused."
-  - **Test:** `http_outgoing_timeout` and `zero_outgoing_timeouts`, in the HTTP suite.
-- `docs/reference/configuration.md`, Default backends: `adds`
-  - **Now:** "`HTTP_BETWEEN_BYTES_TIMEOUT_MS`, default `60000`: for an outbound HTTP request that sets no between-bytes timeout of its own, how long the reply's body may go without a byte. Past it the body fails with `connection-read-timeout`. `0` is refused."
-  - **Test:** `http_outgoing_timeout` and `zero_outgoing_timeouts`, in the HTTP suite.
+`docs/reference/configuration.md`
+
+- Default backends, `adds`: "`HTTP_FIRST_BYTE_TIMEOUT_MS`, default `10000`: for an outbound HTTP request that sets no first-byte timeout of its own, added to the connect timeout to give the total wait for the head of the reply, counted from the start of the send (20 seconds with both defaults). Past it the request fails with `connection-read-timeout`. `0` is refused."
+- Default backends, `adds`: "`HTTP_BETWEEN_BYTES_TIMEOUT_MS`, default `60000`: for an outbound HTTP request that sets no between-bytes timeout of its own, how long the reply's body may go without a byte. Past it the body fails with `connection-read-timeout`. `0` is refused."
 
 ## Decisions needed
 
@@ -107,6 +105,8 @@ Give the default backend a limit for each wait a request can leave unset: the fi
 
 **Tests**
 
+- `docs/reference/configuration.md`, "`HTTP_FIRST_BYTE_TIMEOUT_MS`, default `10000`": `http_outgoing_timeout` and `zero_outgoing_timeouts`, in the HTTP suite.
+- `docs/reference/configuration.md`, "`HTTP_BETWEEN_BYTES_TIMEOUT_MS`, default `60000`": `http_outgoing_timeout` and `zero_outgoing_timeouts`, in the HTTP suite.
 - `StallingOrigin` ([`crates/wasi-http/tests/http.rs:337-384`](https://github.com/augentic/omnia/blob/99578177/crates/wasi-http/tests/http.rs#L337-L384)) never answers `/head`, sends 8 of the 32 bytes it declares for `/body`, and counts the connections it accepts.
 - `plugins_error_codes` ([`crates/plugin/tests/plugins.rs:1499-1529`](https://github.com/augentic/omnia/blob/99578177/crates/plugin/tests/plugins.rs#L1499-L1529)) is the model for a test that bounds its own wait with `tokio::time::timeout`.
 
@@ -126,7 +126,7 @@ What changed:
 - The problem, its cause and the fix each fit in three sentences, and the problem opens with what a user sees.
 - The background, the table of cases and what changes for each kind of user moved under Detail.
 - Each decision kept its question and a recommendation with one reason. The rest of its case moved under Detail.
-- The fix is breaking, so it gains a Specification section. Each entry quotes a setting as the configuration reference will give it, with the recommended answers to its decisions, and changes with the Fix if the maintainer chooses otherwise.
+- The fix is breaking, so it gains a Specification section. Each entry quotes a setting as the configuration reference will give it, with the recommended answers to its decisions, and changes with the Fix if the maintainer chooses otherwise. The tests that prove each one are under Tests.
 - Accepted when moved into the agent instructions, its docs line now pointing to the Specification section. It is the implementer's checklist, and the maintainer reads it again on the pull request.
 
 ## Accepted when for a fix
@@ -179,19 +179,28 @@ omnia#682 (make a mount grant read-only unless it asks for write) listed the pag
 ```markdown
 ## Specification
 
-- `docs/reference/configuration.md`, Deployment manifest (`omnia.toml`), the `mounts` grant: `changes`
-  - **Was:** "An entry is a name, which keeps the access the deployment gave the mount, or a table `{ name = "src", writable = false }`, which reaches it read-only through the guest's preopen, `omnia:vcs`, and the model workspaces it lends."
-  - **Now:** "A name such as `"src"` grants read-only access, as does `{ name = "src" }`. Set `writable = true` in a matching entry to ask for write access. The same access applies to the guest's preopens, `omnia:vcs` and the workspaces it lends a model."
-  - **Test:** `read_only_grants_tables`, in the manifest tests; `grants_read_only` and `grants_writable`, in the grants suite; `vcs_read_only`, in the VCS suite; and `model_workspace_read_only_grant`, in the model suite.
-- `docs/reference/configuration.md`, Deployment manifest (`omnia.toml`), the `mounts` grant: `changes`
-  - **Was:** "Where two entries reach one mount, read-only wins."
-  - **Now:** "For example, `["*", { name = "out", writable = true }]` reaches every mount but asks to write only `out`, regardless of entry order."
-  - **Test:** `mount_builders`, in the core grants tests.
-- `docs/reference/configuration.md`, Deployment manifest (`omnia.toml`), the `mounts` grant: `adds`
-  - **Now:** "If the deployment makes a mount read-only, a grant that asks to write it still passes startup, and the guest's writes fail."
-  - **Test:** `grants_writable`, in the grants suite.
-- `docs/reference/configuration.md`, Deployment manifest (`omnia.toml`), the `mounts` grant: `removes`
-  - **Was:** "An omitted `writable` is `false`, as in a `[[mount]]`, and `writable = true` is refused, since a grant only lowers access."
+`docs/reference/configuration.md`
+
+- Deployment manifest (`omnia.toml`), the `mounts` grant, `changes`: "A name such as `"src"` grants read-only access, as does `{ name = "src" }`. Set `writable = true` in a matching entry to ask for write access. The same access applies to the guest's preopens, `omnia:vcs` and the workspaces it lends a model."
+- Deployment manifest (`omnia.toml`), the `mounts` grant, `changes`: "For example, `["*", { name = "out", writable = true }]` reaches every mount but asks to write only `out`, regardless of entry order."
+- Deployment manifest (`omnia.toml`), the `mounts` grant, `adds`: "If the deployment makes a mount read-only, a grant that asks to write it still passes startup, and the guest's writes fail."
+- Deployment manifest (`omnia.toml`), the `mounts` grant, `removes`: the rule that refuses `writable = true` in a grant.
+```
+
+Its agent instructions would hold the wording each statement replaces and the test that proves it:
+
+```markdown
+**Detail**
+
+- `docs/reference/configuration.md`, "A name such as `"src"` grants read-only access": was "An entry is a name, which keeps the access the deployment gave the mount, or a table `{ name = "src", writable = false }`, which reaches it read-only through the guest's preopen, `omnia:vcs`, and the model workspaces it lends."
+- `docs/reference/configuration.md`, "For example, `["*", { name = "out", writable = true }]`": was "Where two entries reach one mount, read-only wins."
+- `docs/reference/configuration.md`, "the rule that refuses `writable = true`": was "An omitted `writable` is `false`, as in a `[[mount]]`, and `writable = true` is refused, since a grant only lowers access."
+
+**Tests**
+
+- `docs/reference/configuration.md`, "A name such as `"src"` grants read-only access": `read_only_grants_tables`, in the manifest tests; `grants_read_only` and `grants_writable`, in the grants suite; `vcs_read_only`, in the VCS suite; and `model_workspace_read_only_grant`, in the model suite.
+- `docs/reference/configuration.md`, "For example, `["*", { name = "out", writable = true }]`": `mount_builders`, in the core grants tests.
+- `docs/reference/configuration.md`, "If the deployment makes a mount read-only": `grants_writable`, in the grants suite.
 ```
 
 Its Accepted when would then list the docs once:
@@ -201,9 +210,11 @@ Its Accepted when would then list the docs once:
 - [ ] `docs/glossary.md` (Grants, Mount) and `docs/guides/multi-guest-deployments.md` (the grants example and the `mounts` bullet) describe the new rule.
 ```
 
-- Each entry names the page and heading, so the reviewer finds the statement without reading the diff.
-- A `changes` or `removes` entry quotes the page as it stands, so the maintainer sees what goes as well as what comes.
-- The `changes` and `adds` entries each name a test from the issue's Accepted when. A removal needs none.
+- The statements sit under their page, and each bullet names its heading, so the reviewer finds the statement without reading the diff.
+- The maintainer reads only the proposed wording, since that is what the page will promise. The `removes` bullet names what goes in a few words.
+- Detail quotes the page as it stands for each `changes` and `removes` statement, so the implementer finds the sentence to replace.
+- Tests names a test from the issue's Accepted when for each `changes` and `adds` statement. A removal needs none.
+- Each Detail and Tests bullet opens with the page and the statement's opening words, not its heading or its place in the list: all four statements share one heading, and a list's order shifts when a statement is added.
 - Each statement says what an operator writes and what a guest can then do. None names a type or a source file, so a refactoring leaves it true.
 - The glossary and the guide are not the specification, so they stay on the list as docs lines.
 - Each test is the one that sees that part of the statement: the manifest test for the syntax, and a suite for each place the access applies.
