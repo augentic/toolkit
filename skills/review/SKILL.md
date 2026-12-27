@@ -189,7 +189,7 @@ each line. Copy the previous handoff's `Fit:` unchanged.
 `Drift:` line each reworded statement the previous handoff missed. The
 status is **ready** only when no decision is open, no must-fix is
 unresolved and the suite passed on the final tree. Where the repository
-requires independent issue approval and this review edited the issue, it
-is ready only once `/code`'s approval check passes on the edited issue.
-Otherwise it is **blocked**, with the reason. Leave the change
-uncommitted.
+requires independent issue approval, it is ready only once `/code`'s
+approval check passes on the issue as it now reads, even if this review
+did not edit it. Otherwise it is **blocked**, with the reason. Leave the
+change uncommitted.
