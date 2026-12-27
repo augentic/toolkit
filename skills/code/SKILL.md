@@ -248,9 +248,13 @@ issue is edited once and only after they agree:
   plan, never by default. A structural fix beyond the issue's scope is a
   decision, not something to add quietly.
 - **Issue changes.** What the issue needs before it can stand as the plan's
-  reference: stale facts corrected, agreed decisions folded in, and acceptance
-  criteria made testable. Prepare them with `/define` but do not post yet.
-  Show what changes, or say the issue stands as written.
+  reference: stale facts corrected, agreed decisions folded in, acceptance
+  criteria made testable, and the Specification section `/define` requires
+  of a feature or of an issue that breaks something for users,
+  where the issue lacks it. Prepare them with `/define` but do not post yet.
+  Show what changes, or say the issue stands as written. A section added
+  here holds promises the maintainer has not seen, so a plan approved under
+  a standing or delivery grant does not cover it: stop and ask.
 - **Steps.** For each, the behaviour to change, the affected files or crates,
   and the test or other observable result that proves it. Cover every
   **Accepted when** item as the issue changes leave it, including docs and
