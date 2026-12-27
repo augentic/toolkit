@@ -280,16 +280,20 @@ end to end without stopping between phases:
 2. **`/code`.** Claim the issue, verify `main`, and trace the root cause
    (`Fit`). Send the supervisor the findings, affected files, proposed issue
    changes and verification commands. The supervisor prepares the `/code`
-   plan on the review model and returns it to the worker. When **Plan
-   approval** was granted and the fix stays within the issue's **Accepted
-   when** checklist and settled decisions, record the plan, implement and run
-   the repository's full local suite (`make ci`) immediately. Otherwise the
+   plan on the review model and returns it to the worker. Because the later
+   reviewer uses the planner's model, the worker independently checks the
+   plan against the code, **Accepted when** and `/review`'s **Fit** standard
+   before any edits. On disagreement, stop and send both positions to the
+   supervisor as a `decision`. When **Plan approval** was granted and the
+   fix stays within the checklist and settled decisions, record the plan,
+   implement and run the full local suite (`make ci`) immediately. Otherwise the
    supervisor puts the plan to the maintainer as a `decision` and the worker
    waits before editing the issue or writing code. Also stop and message
    the supervisor when the work is already done, unproven, or
    hits a maintainer `decision` (changing behaviour, scope, public API, a
    documented promise, security, or an **Accepted when** item).
-3. **`/review`.** Immediately run `/simplify` and start one fresh, read-only
+3. **`/review`.** Run `/simplify` on the implementation model, including
+   any lens helpers. Then start one fresh, read-only
    **reviewer** helper agent in its own checkout copy on the selected review
    model (never substitute the author's model). Fix confirmed
    must-fix findings within scope, confirm the fix diff once with the same
@@ -311,11 +315,14 @@ end to end without stopping between phases:
 **Direct handoffs, no polling loop.** Every worker finishes by sending an
 explicit message to the supervisor naming `<owner/repo#number>`, `<step>`,
 `<status: ready | blocked | decision>`, the PR URL, `headRefOid`, and `Tested
-tree` hash. Include review rounds and any measured usage for the worker and
-reviewer, noting whether totals already include the reviewer. Do not run a
-5-minute polling timer in the supervisor: worker completion wakes and
-direct messages drive progress without re-reading
-supervisor context on idle waits. An empty worker completion is not a handoff —
+tree` hash. Include review rounds and measured usage for the worker and every
+helper, including `/simplify` helpers and the reviewer. Identify which agents
+each total includes. If coverage is incomplete or overlaps cannot be ruled
+out, mark the affected total `[unknown]` rather than reporting a partial sum.
+
+Do not run a 5-minute polling timer in the supervisor: worker completion
+wakes and direct messages drive progress without re-reading supervisor
+context on idle waits. An empty worker completion is not a handoff —
 read that worker's thread and GitHub PR before acting. If a coarse backstop
 timer is used and wakes late, read every active worker's latest message and
 open PR state first before acting.
