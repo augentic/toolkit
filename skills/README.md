@@ -8,7 +8,7 @@ Shared runbooks for working on Augentic's repositories.
 | `design` | Design rules, an audit across all crates in a repository, and a separate cross-repository design review. |
 | `docs` | Rules for developer documentation, and an audit of accuracy, coverage and organisation across all pages. |
 | `define` | Drafts or revises a GitHub issue. |
-| [deliver](deliver/SKILL.md) | Coordinates the required sub-issues of one GitHub Outcome across repositories and verifies its exit criteria. |
+| [deliver](deliver/SKILL.md) | Estimates time and inference cost for one GitHub Outcome, or coordinates delivery across repositories and verifies its exit criteria. |
 | `code` | Claims an issue, reviews it, agrees a plan with the maintainer, then codes and verifies the change. |
 | `simplify` | Removes duplication, needless abstraction, dead code and wasted work from the current change, a crate or the whole repository, and proves behaviour is unchanged. |
 | `review` | Simplifies the change `/code` made, has a fresh reviewer judge it against its issue, plan and the repository's rules, fixes only what must be fixed, and refreshes the handoff for `/merge`. |
@@ -118,9 +118,33 @@ Run `npx skills update` later to pick up changes.
 Use `/define` to draft or revise an issue, `/code <issue>` to work on
 one, `/review` to check the result, and `/merge` to submit it.
 
-Use `/deliver owner/repo#123 --plan-only` to preview the required
-sub-issues of one Outcome without claiming work. For execution, omit
-`--plan-only` and include the [session mandate](deliver/SKILL.md#2-mandate-and-upfront-decisions).
+Use `/deliver owner/repo#123 --budget` to preview the plan, elapsed time
+and inference cost without claiming work or starting workers. This replaces
+`--plan-only`. The [budget](deliver/SKILL.md#budget-only) shows three
+scenarios and recommends a budget, not a spending limit or authorization.
+If rates are missing, it shows token estimates instead of guessing a price.
+
+Choose two different models for both estimates and delivery:
+
+```text
+/deliver owner/repo#123 --budget --implement "<worker model>" --review "<planning and review model>"
+```
+
+You can also name the roles in prose. To set defaults across repositories,
+add this to your personal instructions:
+
+> For `/deliver`, use `<worker model>` for implementation and
+> `<review model>` for planning and review.
+
+For each role, the skill uses your explicit choice, then the model agreed
+for this Outcome in the thread, then personal defaults, then the Outcome
+repository's `AGENTS.md` defaults. It asks for any missing choices.
+
+To deliver, run `/deliver owner/repo#123` on the planning and review model
+and include the [session mandate](deliver/SKILL.md#2-mandate-and-upfront-decisions).
+The same model options apply. If a selected model cannot run, delivery
+stops rather than substituting another. The final report compares measured
+time, cost and review rounds with the estimate where available.
 The Outcome defines scope. A board can help prioritize its issues but
 cannot add work to the delivery.
 

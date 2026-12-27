@@ -1,8 +1,9 @@
 ---
 name: deliver
 description: >-
-  Coordinate delivery of one GitHub Outcome across repositories and verify
-  its exit criteria. Use only when the maintainer invokes /deliver.
+  Estimate time and inference cost for one GitHub Outcome with --budget,
+  or coordinate delivery across repositories and verify its exit criteria.
+  Use only when the maintainer invokes /deliver.
 disable-model-invocation: true
 ---
 
@@ -14,11 +15,11 @@ hold only the affected step and continue independent work. Resolve relative
 links from this file's folder in the toolkit, not from a repository wrapper.
 
 This skill grants no authority. **This thread is the supervisor**: it runs
-preflight, keeps one short session record, dispatches one isolated worker per
-issue, checks landing gates on GitHub, and verifies the Outcome's exit
-criteria. It never edits code, builds, runs tests, commits, pushes or opens a
-PR itself, because doing the work bloats supervisor context and removes the
-independent check before landing.
+preflight and plans the work. During execution it keeps one short session
+record, dispatches one isolated worker per issue, checks landing gates on
+GitHub, and verifies the Outcome's exit criteria. It never edits code,
+builds, runs tests, commits, pushes or opens a PR itself, because doing the
+work bloats supervisor context and removes the independent check before landing.
 
 ## Forbidden actions
 
@@ -48,18 +49,46 @@ path override or PR-branch commit. Reviewers reject any Git dependency carrying
 | Invocation | Behaviour |
 | --- | --- |
 | `/deliver #123` or `/deliver owner/repo#123` | Deliver the required open sub-issues of one GitHub `Outcome` after preflight and mandate confirmation. A bare `#N` resolves against the current checkout's verified `origin`. |
-| `--plan-only` | Read-only preview: run `scripts/preflight.sh`, inspect the Outcome's exit criteria, sub-issues, blockers and open decisions, report the plan and gaps, and stop without claiming issues, writing state or starting workers. |
+| `--budget` | Read-only preview. Report the plan, gaps, elapsed time and inference cost for delivery, then stop. An estimate neither authorizes spend nor sets a spending limit. |
+| `--implement "<model>"` | Select the worker model for implementation, tests, simplification, PR submission and repairs. |
+| `--review "<model>"` | Select the supervisor model for planning and coordination, also used for independent issue and integrated reviews. |
+
+`--plan-only` has been replaced by `--budget`. On a retired, incomplete or
+unrecognised option, show the correct invocation and stop. Never interpret a
+failed preview request as execution.
+
+### Models for both modes
+
+Resolve each role in this order:
+
+1. The maintainer's current flags or explicit role assignments in prose.
+2. The pair already agreed for this Outcome in the thread, including a
+   preceding budget or the session record on resume.
+3. The operator's `/deliver` defaults in personal instructions, then the
+   Outcome repository's `/deliver` defaults in `AGENTS.md`.
+
+Require two distinct models, not aliases of the same one: `/review` needs a
+reviewer independent of the author. If choices are missing, ambiguous or
+identical, ask once for the unresolved roles and wait. Never silently
+substitute a model.
+
+A budget can price a pair without starting it. Before execution, verify the
+host can run the selected workers and reviewers and this thread is on the
+review model. If not, stop before claiming work and tell the maintainer what
+to select or enable. If the pair or scope changes, flag the earlier estimate
+as no longer comparable.
 
 ## Flow
 
 ```mermaid
 flowchart TD
-    A["/deliver Outcome"] --> B["Run scripts/preflight.sh"]
-    B --> C{"--plan-only?"}
-    C -- yes --> P["Report sub-issues, landing mode and gaps, then stop"]
+    A["/deliver Outcome"] --> B["Resolve models, run preflight and inspect scope"]
+    B --> C{"--budget?"}
+    C -- yes --> P["Report plan, gaps, time and cost, then stop"]
     C -- no --> D["Confirm mandate and upfront decisions once"]
     D --> E["Start one isolated worker per unblocked sub-issue in parallel"]
-    E --> F["Worker: /code -> /review -> /merge in its own checkout"]
+    E --> R["Worker sends findings; supervisor returns the issue plan"]
+    R --> F["Worker: implement -> /review -> /merge in its own checkout"]
     F --> G{"Worker handoff message"}
     G -- "decision or blocked" --> H["Hold only that issue; batch questions when nothing else can advance"]
     G -- "ready (PR green)" --> I["Supervisor checks tree, checks, threads and landing mode"]
@@ -71,9 +100,15 @@ flowchart TD
 
 ## 1. Preflight
 
-Run [`scripts/preflight.sh`](scripts/preflight.sh) before claiming work or
-starting any worker. From a repository wrapper without a local toolkit
-checkout, stream it from the matching toolkit revision:
+Run [`scripts/preflight.sh`](scripts/preflight.sh) in both modes before
+claiming work or starting workers. For execution, note the start time and
+available usage counters so the final report excludes earlier thread activity.
+For `--budget`, omit `--probe` to keep preflight read-only. Do not build,
+test, claim work, change GitHub, write session state or start any helper or
+worker.
+
+From a repository wrapper without a local toolkit checkout, stream the
+script from the matching toolkit revision:
 
 ```sh
 script=$(gh api 'repos/augentic/toolkit/contents/skills/deliver/scripts/preflight.sh?ref=main' \
@@ -84,12 +119,13 @@ script=$(gh api 'repos/augentic/toolkit/contents/skills/deliver/scripts/prefligh
 ```
 
 Pass every participating checkout as `--checkout <path>` and set `--min-free-gb`
-to the maintainer's free-space floor (`10` GiB by default). When a repository's
-tests start an OS sandbox, run a separate per-checkout probe in its worker
-environment (`--checkout "$checkout_path" --min-free-gb "$min_gb" --probe
-"$sandbox_probe"`, with one fast runtime test); omit `--probe` when no probe is
-needed, as `--probe` applies to a single checkout and is skipped if build-dir
-or disk checks fail. Require exit `0` and the `preflight ok` line — a pass
+to the maintainer's free-space floor (`10` GiB by default). During execution,
+when a repository's tests start an OS sandbox, run a separate per-checkout
+probe in its worker environment (`--checkout "$checkout_path" --min-free-gb
+"$min_gb" --probe "$sandbox_probe"`, with one fast runtime test); omit
+`--probe` when no probe is needed, as it applies to a single checkout and
+is skipped if build-dir or disk checks fail. Require exit `0` and the
+`preflight ok` line — a pass
 prints the Outcome's sub-issues, each repository's `landing` mode
 (`agent-merge` or `approval-required`), each checkout's free GiB, and
 `preflight ok`.
@@ -109,7 +145,7 @@ Stop and report if preflight exits non-zero:
   the narrowest sandbox profile that passes the probe; never work around it
   with a separate verifier agent, which doubles handoffs on every change.
 
-## 2. Mandate and upfront decisions
+### Scope for both modes
 
 Read the invocation and earlier messages in the thread; never ask again for a
 grant or decision already given. Inspect the Outcome's `## Exit criteria` (a
@@ -119,6 +155,66 @@ body, blockers and `Decisions needed`. Classify each open sub-issue as
 requested). Track any open `blockedBy` issue outside the Outcome as an external
 blocker — never claim or implement it unless the maintainer links it into the
 Outcome.
+
+### Budget only
+
+Estimate delivery from startup through verification, excluding the preview
+itself. Use the same scope, models, parallelism and checks as execution.
+
+1. **Size each required issue.** Trace its **Accepted when** items to the
+   affected code, tests and repository rules. Estimate active time and tokens
+   by role and phase. Use comparable deliveries, measured suite and CI times
+   and available usage records where possible. Name the evidence or the
+   assumption behind each estimate. Missing evidence lowers confidence.
+2. **Schedule the work.** Include planning, implementation, local checks,
+   simplification, review and fixes, PR checks, landing, overlap re-tests and
+   final verification (including integrated review for multiple landed PRs).
+   Schedule each issue when its own blockers clear, not when a whole wave ends.
+   Elapsed time follows the longest dependent path including waits; effort
+   sums active time across agents. Exclude human and external blocker waits
+   and say what must happen for the schedule to hold.
+3. **Price all agents, including parallel work.** For each model, multiply
+   estimated tokens by the corresponding rates in matching units and sum.
+   Count uncached input, cache reads/writes where priced separately and
+   output once each. Cite the provider's current rates or the maintainer's
+   supplied rates, currency, units and date. Label API-equivalent cost
+   separately from actual billing. If a required rate is unavailable, show
+   token estimates and mark the affected costs, total and recommendation
+   `[unknown]`, never zero.
+4. **Vary the assumptions.** Give optimistic, expected and conservative
+   scenarios, naming what changes (for example review rounds, CI repairs or
+   conflict re-tests). Use the conservative cost as the recommended budget.
+   Round to the precision the evidence supports. Check that expected costs
+   by role and by schedule each sum to the same total before rounding.
+
+Report and **stop before the mandate**:
+
+```markdown
+## Delivery budget: <Outcome>
+
+- Expected: <elapsed> elapsed, <agent effort>, <inference cost>; recommended budget: <amount>
+- Models: implement <model>; planning and review <model>
+- Scope: <required count, peak workers, exit criteria covered, optional issues skipped>
+- Confidence: <level and reason>; evidence, assumptions and exclusions: <sources, unverified checks and waits>
+- Gaps: <external blockers, decisions, landing modes and risks>
+- Pricing: <basis, dated rates and sources>
+
+| Scenario | Elapsed | Inference cost | Review rounds and other assumptions |
+| --- | --- | --- | --- |
+| <optimistic / expected / conservative> | <duration> | <amount> | <assumptions> |
+
+| Expected schedule | Issues and dependencies | Start → finish | Cost |
+| --- | --- | --- | --- |
+| <planning, each issue, verification> | <refs and work> | <offsets> | <amount> |
+
+| Role and phase | Model | Active time | Input / cache / output tokens | Cost |
+| --- | --- | --- | --- | --- |
+| <phase> | <model> | <duration> | <counts> | <amount> |
+
+This preview claimed no work, started no workers and authorized no spend.
+```
+
+## 2. Mandate and upfront decisions
 
 If any grant, preflight blocker or upfront design question is open, send **one**
 startup message and wait. Ask lasting or high-impact grants **each on its own
@@ -141,9 +237,9 @@ line, never bundled inside a paragraph**:
 
 Record one short private session file outside every checkout (for example
 `~/.agents/deliver/<owner>-<repo>-<number>.md`) holding only: the Outcome ref
-and exit criteria, the granted mandate lines, the free-disk floor, and settled
-maintainer decisions. GitHub holds issue, PR and check state — do not mirror it into plan files or
-per-step state files.
+and exit criteria, the model pair, the granted mandate lines, the free-disk
+floor, and settled maintainer decisions. GitHub holds issue, PR and check
+state — do not mirror it into plan files or per-step state files.
 
 **Never ask whether to continue once authorized.** Routine engineering choices,
 test repairs, conflict merges and scheduling belong to the supervisor and
@@ -161,8 +257,9 @@ Each worker builds in its own isolated checkout, and whichever lands second
 merges `main` and re-tests before landing, which costs one re-run instead of
 serializing the whole implementation.
 
-Give each issue **one persistent isolated worker** in its own checkout of that
-repository, and include the session's granted mandate lines (plan approval
+Give each issue **one persistent isolated worker** on the implementation model
+in its own checkout of that repository. Pass both model choices and the
+session's granted mandate lines (plan approval
 within **Accepted when**, discussion-link policy, PR submission, and forbidden
 actions) in its prompt so `/code` and `/merge` do not pause to re-ask them.
 Never start a second worker for an issue that already has one; resume the same
@@ -181,18 +278,20 @@ end to end without stopping between phases:
    `CARGO_TARGET_DIR` or `--target-dir` a path outside the checkout, and never
    store evidence under `target/`.
 2. **`/code`.** Claim the issue, verify `main`, and trace the root cause
-   (`Fit`). When **Plan approval** was granted and the fix stays within the
-   issue's **Accepted when** checklist and the session's settled decisions,
-   record the plan and implement and run the repository's full local suite
-   (`make ci`) immediately without pausing for plan approval. If **Plan
-   approval** was withheld, send the `/code` plan to the supervisor as a
-   `decision` handoff and wait before editing the issue or writing code; also
-   stop and message the supervisor when the work is already done, unproven, or
+   (`Fit`). Send the supervisor the findings, affected files, proposed issue
+   changes and verification commands. The supervisor prepares the `/code`
+   plan on the review model and returns it to the worker. When **Plan
+   approval** was granted and the fix stays within the issue's **Accepted
+   when** checklist and settled decisions, record the plan, implement and run
+   the repository's full local suite (`make ci`) immediately. Otherwise the
+   supervisor puts the plan to the maintainer as a `decision` and the worker
+   waits before editing the issue or writing code. Also stop and message
+   the supervisor when the work is already done, unproven, or
    hits a maintainer `decision` (changing behaviour, scope, public API, a
    documented promise, security, or an **Accepted when** item).
 3. **`/review`.** Immediately run `/simplify` and start one fresh, read-only
-   **reviewer** helper agent in its own checkout copy on a **different model**
-   from the worker's model (never substitute the author's model). Fix confirmed
+   **reviewer** helper agent in its own checkout copy on the selected review
+   model (never substitute the author's model). Fix confirmed
    must-fix findings within scope, confirm the fix diff once with the same
    reviewer (at most two rounds), rerun the full local suite on the final tree
    if code changed, and refresh `## Handoff to /merge`. If must-fix findings
@@ -212,8 +311,10 @@ end to end without stopping between phases:
 **Direct handoffs, no polling loop.** Every worker finishes by sending an
 explicit message to the supervisor naming `<owner/repo#number>`, `<step>`,
 `<status: ready | blocked | decision>`, the PR URL, `headRefOid`, and `Tested
-tree` hash. Do not run a 5-minute polling timer in the supervisor: worker
-completion wakes and direct messages drive progress without re-reading
+tree` hash. Include review rounds and any measured usage for the worker and
+reviewer, noting whether totals already include the reviewer. Do not run a
+5-minute polling timer in the supervisor: worker completion wakes and
+direct messages drive progress without re-reading
 supervisor context on idle waits. An empty worker completion is not a handoff —
 read that worker's thread and GitHub PR before acting. If a coarse backstop
 timer is used and wakes late, read every active worker's latest message and
@@ -284,20 +385,32 @@ required sub-issues have landed:
    criterion with its concrete command or evidence. Write `[unknown]` for human
    or metered evidence not yet supplied; never fabricate or estimate it.
 2. When more than one PR landed code, start one fresh, read-only **reviewer**
-   helper agent (on a different model from the implementers) to judge the
+   helper agent on the selected review model to judge the
    combined diff across the landed range against the Outcome's exit criteria
    and `/review`'s **Fit** standard, checking that parallel changes did not
    duplicate logic or leave temporary scaffolding behind.
 3. Remove `target/` inside disposable worker checkouts this session created,
    leaving checkouts that hold unmerged work untouched.
 
-End with one concise report:
+End with one concise report. Compare measured delivery totals, including the
+supervisor and integrated reviewer, to the expected budget for this scope and
+pair if available. Count each agent once. Use the same time exclusions and
+pricing basis; keep billed charges separate from API-equivalent cost. Mark
+missing or incomparable figures `[unknown]` with the reason. Never infer
+actual usage from the estimate.
 
 ```markdown
 ## Delivery report: <Outcome>
 
 - Status: verified | paused | stopped
+- Models: implement <model>; planning and review <model>
 - Outcome checks: <integrated reviewer model, or single-PR check; what was not checked and why>
+
+| Metric | Expected | Actual | Difference |
+| --- | --- | --- | --- |
+| Elapsed time | <duration> | <duration> | <delta> |
+| Inference cost (<basis>) | <amount> | <amount> | <delta> |
+| Issue review rounds | <count> | <count> | <delta> |
 
 | Exit criterion | Landed PRs and merge SHAs | Evidence |
 | --- | --- | --- |
