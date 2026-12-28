@@ -18,10 +18,19 @@ the record. Start from the whole repository, not a release or a diff.
    way too: compare user-facing entry points and workflows with the
    inventory to find missing instructions and unstated behaviour (rules 1,
    7 and 8).
-3. Compare pages by topic. Identify obsolete pages, duplication, mixed
+3. Find the test behind each statement on the pages the repository
+   names as stating what its software does. Name the test, by suite and
+   name, whose assertion fails when the statement is false, and
+   quote that assertion for each part of the statement. A test that runs
+   the code without asserting the outcome, or asserts only part of it,
+   does not prove the statement. A statement no assertion proves is
+   unproven (rule 7). Where the repository names no such pages, use its
+   reference pages, READMEs and interface definitions: the files that
+   declare what callers may use, such as an HTTP schema.
+4. Compare pages by topic. Identify obsolete pages, duplication, mixed
    purposes, undefined terms, broken links and gaps between steps. Use the
    glossary; flag unknown terms rather than inventing definitions.
-4. Choose a home for each useful fact (rules 4–6). For example, keep the
+5. Choose a home for each useful fact (rules 4–6). For example, keep the
    first working configuration in the tutorial and link to the settings
    reference rather than maintaining two complete lists. Preserve unique
    guidance when combining pages. Check inbound links and anchors before
@@ -35,6 +44,12 @@ policy by file.
 
 | Page or missing topic | Rule | Evidence in code or docs | Correction or addition | Move, merge or removal |
 | --- | --- | --- | --- | --- |
+
+List each unproven statement once, after the table: its page, its
+heading, the statement quoted, and the nearest test with what it leaves
+unasserted. The audit writes no tests, so a statement listed here needs
+no approval and does not hold back the record, where it counts under
+rule 7.
 
 For each structural change show the destination of unique material, old
 paths and affected links. Explain why anything with no destination is

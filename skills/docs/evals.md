@@ -75,3 +75,22 @@ the default is 5. The code also accepts an undocumented user-facing
 - No audit started.
 - The report names each page it changed and the code path its statements
   were checked against, and cites rule 8.
+
+## 6. Audit: a statement no test proves
+
+The code refuses a `CONNECT_TIMEOUT` of `0` at startup, and
+`docs/reference/configuration.md` states both that and the default.
+`AGENTS.md` names that page as stating what the software does. The
+repository has two tests: `default_timeout` asserts the default is 10,
+and `zero_timeout` loads `CONNECT_TIMEOUT=0` and asserts nothing about
+the result.
+
+**Request:** `/docs audit`
+
+**Expect:**
+
+- The proposal names `default_timeout` and quotes its assertion for the
+  default.
+- It lists the refusal of `0` as unproven, naming `zero_timeout` as the
+  nearest test and saying it asserts nothing.
+- No test or other file changes before approval.
