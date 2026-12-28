@@ -373,6 +373,17 @@ rm -f "$tmp_index"
 anything changed after the suite ran. If you edit a file afterwards, rerun
 the suite and record the tree again.
 
+Give each follow-up an issue that carries it. A follow-up is work this issue
+leaves for later: a decision the maintainer still has to make, a finding or
+proposed issue in a report, or an exit criterion of the parent Outcome that
+this issue was meant to help show. Items agreed for later PRs stay with this
+issue, under `Later PRs`. Name the open issue that carries each one. It must
+be an issue someone works on, never an Outcome or a closed issue, since
+nobody picks up a note left there: an Outcome is closed, not worked, and a
+comment on a closed issue is read only by chance. Where no issue carries a
+follow-up, draft one with `/define`, show it to the maintainer and file it
+only when they agree. The maintainer may drop a follow-up instead.
+
 End your report with this block, under this exact heading, so `/review` and
 `/merge` can find it from another thread:
 
@@ -391,12 +402,15 @@ End your report with this block, under this exact heading, so `/review` and
 - Checks: each command run on the tested tree, with its result
 - Accepted when: each item this PR owns, with its evidence
 - Later PRs: the items agreed for later PRs, or none
+- Follow-ups: each one with the open issue that carries it, its `/define`
+  draft awaiting the maintainer, or the maintainer's decision to drop it; or none
 - Drift: incidental drift for the PR description, or none
 ```
 
-Status is **ready** only when the in-scope items pass and the full suite passed
-on the final tree. It is **blocked**, with the reason and next action, for an
-in-scope failure, unmet in-scope item or missing submission prerequisite. When
+Status is **ready** only when the in-scope items pass, the full suite passed
+on the final tree, and each follow-up has a carrying issue, a draft awaiting
+the maintainer, or the maintainer's decision to drop it. It is **blocked**,
+with the reason and next action, for an in-scope failure, unmet in-scope item or missing submission prerequisite. When
 local success is not a submission prerequisite, report a confirmed unrelated
 failure as **also fails on base**, or an unavailable suite as **not run
 locally**, with the evidence or reason. Neither is a pass; CI must check the

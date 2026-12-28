@@ -190,8 +190,9 @@ End with a `## Handoff to /merge` block, following `/code`'s rules for
 each line. Copy `Fit:` unchanged. If there is a `Budget:`, preserve it and
 append this review to `Measured:` even if the tree did not change.
 `Tested tree` and `Checks` come from this step. Add to its
-`Drift:` line each reworded statement the previous handoff missed. The
-status is **ready** only when no decision is open, no must-fix is
+`Drift:` line each reworded statement the previous handoff missed, and to
+its `Follow-ups:` line each follow-up this review lists, held to the same
+rule. The status is **ready** only when no decision is open, no must-fix is
 unresolved and the suite passed on the final tree. Where the repository
 requires independent issue approval, it is ready only once `/code`'s
 approval check passes on the issue as it now reads, even if this review

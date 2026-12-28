@@ -74,6 +74,8 @@ A parent issue's visible part has its own headings:
 
 The sub-issue lines fall outside the 200-word budget. GitHub's native sub-issue links, in any repository, decide which issues belong to the parent. The Sub-issues list mirrors them and never adds or removes one. How to demonstrate each exit criterion, with its exact commands, goes under Detail. Findings with no issue of their own, the rules the work keeps, set-aside ideas and prior art go under Detail in its agent instructions. A parent needs no Scope or Accepted when, since its sub-issues carry the work.
 
+Each exit criterion not yet shown to hold needs an open sub-issue that carries it. A parent is closed, not worked on, so a criterion no sub-issue carries is never picked up, and the parent can close with it unmet. Check this whenever you draft or edit a parent. Where a criterion has no carrier, say so with the draft and draft the sub-issue that would carry it.
+
 ## The agent instructions
 
 The visible part ends where they begin:
