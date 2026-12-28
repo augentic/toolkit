@@ -164,7 +164,10 @@ itself. Use the same scope, models, parallelism and checks as execution.
 1. **Size each required issue.** Trace its **Accepted when** items to the
    affected code, tests and repository rules. Estimate active time and tokens
    by role and phase. Use comparable deliveries, measured suite and CI times
-   and available usage records where possible. Name the evidence or the
+   and available usage records where possible. Find comparable deliveries in
+   the `## Delivery cost` comments section 5 leaves on closed Outcomes
+   (`gh search issues --owner <owner> '"Delivery cost" in:comments'`), and
+   compare by each issue's `Effort` field. Name the evidence or the
    assumption behind each estimate. Missing evidence lowers confidence.
 2. **Schedule the work.** Include planning, implementation, local checks,
    simplification, review and fixes, PR checks, landing, overlap re-tests and
@@ -221,8 +224,9 @@ startup message and wait. Ask lasting or high-impact grants **each on its own
 line, never bundled inside a paragraph**:
 
 - **Execution:** claim required sub-issues, update board status, update issue
-  text under `/code` where a plan needs it, and run parallel isolated workers
-  through `/code`, `/review` and `/merge` (PR submission and CI repairs).
+  text under `/code` where a plan needs it, run parallel isolated workers
+  through `/code`, `/review` and `/merge` (PR submission and CI repairs), and
+  comment the delivery cost on the Outcome.
 - **Plan approval:** allow each worker to approve its own `/code` plan when the
   fix stays within the issue's **Accepted when** items and the session's
   settled decisions, stopping for any `decision` beyond them.
@@ -425,5 +429,23 @@ actual usage from the estimate.
 
 - Unstarted claims or open PRs: <none, or exact refs and state>
 - Friction and follow-ups: <wall-clock time, maintainer interventions, and at most 3 concrete repo or skill fixes>
+```
+
+Then record the cost on the Outcome for later budgets, whether the delivery
+was verified, paused or stopped. Post one comment, or edit the one an earlier
+session of this delivery posted, using the same figures as the report:
+
+```markdown
+## Delivery cost
+
+- Status: verified | paused | stopped, <start date> to <end date>
+- Models: implement <model>; planning and review <model>
+- Issues: <each required ref with its Effort, or `unset`>
+
+| Metric | Expected | Actual | Difference |
+| --- | --- | --- | --- |
+| Elapsed time | <duration> | <duration> | <delta> |
+| Inference cost (<basis>) | <amount> | <amount> | <delta> |
+| Issue review rounds | <count> | <count> | <delta> |
 ```
 
