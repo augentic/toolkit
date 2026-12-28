@@ -264,6 +264,13 @@ issue is edited once and only after they agree:
   decision. Cut any other step, or raise it as a decision.
 - **Verification.** The exact commands, ordering constraints, conflict files
   and what's out of scope.
+- **Budget.** Give expected elapsed time and inference cost for implementation
+  and checks, simplification and independent review, then submission and CI.
+  Show expected and conservative totals through a green PR, the assumed
+  models, confidence and main uncertainty. Use the [shared budget rules](https://raw.githubusercontent.com/augentic/toolkit/main/skills/deliver/budget.md)
+  with the models and rates already known where possible. Missing prices
+  don't hold up the plan. Keep the estimate in the thread, outside Fit and
+  the issue, so it doesn't become part of the specification or PR.
 
 End with the issue link, the `main` SHA reviewed, and a request to approve or
 revise the plan. An open dependency blocks the plan: say so instead of asking
@@ -272,6 +279,9 @@ Approval covers the issue changes, any follow-up issue the Fit section
 drafts, and this implementation, not publication or landing.
 
 ## 4. Update the issue
+
+Start measuring under the plan's budget rules on approval, before the
+first issue update or implementation step.
 
 On approval, post the agreed issue changes with `/define` before coding. A
 normal invocation includes this edit. Honour a narrower request such as
@@ -376,6 +386,8 @@ End your report with this block, under this exact heading, so `/review` and
 - Status: ready
 - Fit: copy the approved plan's Fit in full: where it lives, promises touched,
   classification (including any follow-up issue), siblings and what is not built.
+- Budget: approved estimate, models and pricing basis
+- Measured: elapsed time and usage so far, with coverage or gaps
 - Checks: each command run on the tested tree, with its result
 - Accepted when: each item this PR owns, with its evidence
 - Later PRs: the items agreed for later PRs, or none

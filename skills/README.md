@@ -118,6 +118,14 @@ Run `npx skills update` later to pick up changes.
 Use `/define` to draft or revise an issue, `/code <issue>` to work on
 one, `/review` to check the result, and `/merge` to submit it.
 
+Each `/code` plan estimates elapsed time and inference cost from approval
+to a green PR, with expected and conservative totals. `/review` carries
+the estimate forward. `/merge` compares it with measured results in the
+thread, not on GitHub. An early stop shows work so far. Missing measurements
+are `[unknown]`, not zero. The [budget rules](deliver/budget.md) exclude
+human waits and count each helper once. Estimates don't authorize spending
+or change the time or repair limits for `/merge`.
+
 Use `/deliver owner/repo#123 --budget` to preview the plan, elapsed time
 and inference cost without claiming work or starting workers. This replaces
 `--plan-only`. The [budget](deliver/SKILL.md#budget-only) shows three
