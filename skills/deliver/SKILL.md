@@ -165,10 +165,12 @@ itself. Use the same scope, models, parallelism and checks as execution.
    affected code, tests and repository rules. Estimate active time and tokens
    by role and phase. Use comparable deliveries, measured suite and CI times
    and available usage records where possible. Find comparable deliveries in
-   the `## Delivery cost` comments section 5 leaves on closed Outcomes
+   the `## Delivery cost` comments section 5 leaves on Outcomes
    (`gh search issues --owner <owner> '"Delivery cost" in:comments'`), and
-   compare by each issue's `Effort` field. Name the evidence or the
-   assumption behind each estimate. Missing evidence lowers confidence.
+   compare by each issue's `Effort` field. Use only `Status: verified`
+   records as comparables; a paused or stopped one is a lower bound. Name
+   the evidence or the assumption behind each estimate. Missing evidence
+   lowers confidence.
 2. **Schedule the work.** Include planning, implementation, local checks,
    simplification, review and fixes, PR checks, landing, overlap re-tests and
    final verification (including integrated review for multiple landed PRs).
@@ -432,8 +434,10 @@ actual usage from the estimate.
 ```
 
 Then record the cost on the Outcome for later budgets, whether the delivery
-was verified, paused or stopped. Post one comment, or edit the one an earlier
-session of this delivery posted, using the same figures as the report:
+was verified, paused or stopped, using the same figures as the report. If an
+earlier session of this delivery posted one, edit it instead: keep its start
+date and Expected column, and add this session's elapsed time, cost and review
+rounds to its Actual column, since each session measures only itself:
 
 ```markdown
 ## Delivery cost
