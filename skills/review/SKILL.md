@@ -36,6 +36,9 @@ fix before a review.
 
 ## 1. Simplify
 
+If the handoff carries a budget, [measure this review](../deliver/budget.md#measure-and-compare)
+from here, including `/simplify`, its helpers, the reviewer and any fixes.
+
 Load the `simplify` skill and run it in **change** scope. Its rules hold
 in full. Behaviour does not change, tests are not weakened, and bugs are
 reported, not fixed. Its baseline is the repository's full local suite:
@@ -184,7 +187,8 @@ and record the tree hash the way `/code` does. Report:
 ```
 
 End with a `## Handoff to /merge` block, following `/code`'s rules for
-each line. Copy the previous handoff's `Fit:` unchanged.
+each line. Copy `Fit:` unchanged. If there is a `Budget:`, preserve it and
+append this review to `Measured:` even if the tree did not change.
 `Tested tree` and `Checks` come from this step. Add to its
 `Drift:` line each reworded statement the previous handoff missed. The
 status is **ready** only when no decision is open, no must-fix is

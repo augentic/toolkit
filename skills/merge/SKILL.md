@@ -26,12 +26,11 @@ you cannot distinguish them from the thread's work. Never approve the PR,
 override a rule, or merge it other than by the pinned auto-merge of
 [step 6](#follow-the-pr-to-green): who may land a change is the repository's.
 
-When taking work from `/code`, read the latest **Handoff to /merge**
-block in the implementation thread (this thread, or the parent of a Merge
-subthread) and its Review subthreads. `/review` refreshes the block, so
-the latest one wins wherever it is. If the work came from `/code` and no block can be found, ask
-rather than reconstructing one. Work that never went through `/code` has
-no handoff: report only the checks this thread actually ran. Stop before
+For `/code` work, read the latest **Handoff to /merge** across the implementation
+thread (this thread or the Merge subthread's parent) and its Review subthreads.
+Ask if the block is missing; never reconstruct it. Without `/code`, report
+only checks this thread ran. If the handoff includes `Budget:`, start
+[measuring](../deliver/budget.md#measure-and-compare) now. Stop before
 committing or pushing for a failure caused by the change or within its
 approved scope, an unmet in-scope **Accepted when** item, or an unmet
 submission prerequisite. Never narrow scope to bypass a blocker.
@@ -488,13 +487,13 @@ by that number, rather than estimating it.
    the PR meets them all already, `gh` lands it at once. A set `autoMergeRequest` means
    auto-merge is on, and `MERGED` that it landed. Report a failed command's error.
 
-When the run ends, however it ends, remove each worktree it created with
-`git worktree remove "$candidate_dir"`. Keep one that holds a commit you did
-not push, and give its path. Never remove a worktree this run did not create.
+On every exit, use `git worktree remove "$candidate_dir"` only for worktrees
+this run created. Keep any with unpushed commits and give their paths.
 
 Finish with the PR URL, title, `head → base`, verified SHA, outcome (green,
 blocked, budget exhausted, or submit only), repair pushes used, and auto-merge: on,
 landed at once, failed with its error, or not turned on with the unmet condition.
-Link the failures and findings, with your verdict on each bot finding left open and
-why, and list the threads you resolved. Note the fixes and checks run, anything still
-pending and the next maintainer action. Leave an open PR in its original review state.
+Link failures and findings. Explain each open bot finding's verdict. List resolved threads,
+fixes, checks, pending work and next action. Preserve the open PR's review state.
+With `Budget:`, add this run to `Measured:` and report expected vs actual time
+and inference cost, differences and reasons in the thread only.

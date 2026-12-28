@@ -158,8 +158,8 @@ Outcome.
 
 ### Budget only
 
-Estimate delivery from startup through verification, excluding the preview
-itself. Use the same scope, models, parallelism and checks as execution.
+Follow the [shared budget rules](budget.md) with the same scope, models,
+parallelism and checks as execution.
 
 1. **Size each required issue.** Trace its **Accepted when** items to the
    affected code, tests and repository rules. Estimate active time and tokens
@@ -175,17 +175,9 @@ itself. Use the same scope, models, parallelism and checks as execution.
    simplification, review and fixes, PR checks, landing, overlap re-tests and
    final verification (including integrated review for multiple landed PRs).
    Schedule each issue when its own blockers clear, not when a whole wave ends.
-   Elapsed time follows the longest dependent path including waits; effort
-   sums active time across agents. Exclude human and external blocker waits
-   and say what must happen for the schedule to hold.
-3. **Price all agents, including parallel work.** For each model, multiply
-   estimated tokens by the corresponding rates in matching units and sum.
-   Count uncached input, cache reads/writes where priced separately and
-   output once each. Cite the provider's current rates or the maintainer's
-   supplied rates, currency, units and date. Label API-equivalent cost
-   separately from actual billing. If a required rate is unavailable, show
-   token estimates and mark the affected costs, total and recommendation
-   `[unknown]`, never zero.
+   State which waits you excluded and what must happen for the schedule to hold.
+3. **Price all agents**, including parallel helpers, supervision and
+   integrated review.
 4. **Vary the assumptions.** Give optimistic, expected and conservative
    scenarios, naming what changes (for example review rounds, CI repairs or
    conflict re-tests). Use the conservative cost as the recommended budget.
@@ -286,8 +278,10 @@ end to end without stopping between phases:
 2. **`/code`.** Claim the issue, verify `main`, and trace the root cause
    (`Fit`). Send the supervisor the findings, affected files, proposed issue
    changes and verification commands. The supervisor prepares the `/code`
-   plan on the review model and returns it to the worker. Because the later
-   reviewer uses the planner's model, the worker independently checks the
+   plan on the review model and returns it to the worker. The plan's budget
+   covers work from approval to a green PR. It neither replaces the Outcome
+   preview nor adds to its total. Because the reviewer uses the planner's
+   model, the worker independently checks the
    plan against the code, **Accepted when** and `/review`'s **Fit** standard
    before any edits. On disagreement, stop and send both positions to the
    supervisor as a `decision`. When **Plan approval** was granted and the
@@ -405,12 +399,10 @@ required sub-issues have landed:
 3. Remove `target/` inside disposable worker checkouts this session created,
    leaving checkouts that hold unmerged work untouched.
 
-End with one concise report. Compare measured delivery totals, including the
-supervisor and integrated reviewer, to the expected budget for this scope and
-pair if available. Count each agent once. Use the same time exclusions and
-pricing basis; keep billed charges separate from API-equivalent cost. Mark
-missing or incomparable figures `[unknown]` with the reason. Never infer
-actual usage from the estimate.
+End with one concise report. [Compare measured delivery totals](budget.md#measure-and-compare)
+with the original preview for this scope and model pair, if available.
+Include the supervisor and integrated reviewer. Each worker's usage already
+covers its `/code` → `/review` → `/merge` work: never add the PR report again.
 
 ```markdown
 ## Delivery report: <Outcome>
