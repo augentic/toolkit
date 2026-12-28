@@ -167,7 +167,7 @@ parallelism and checks as execution.
    and available usage records where possible. Find comparable deliveries in
    the `## Delivery cost` comments section 5 leaves on Outcomes
    (`gh search issues --owner <owner> --limit 1000 '"Delivery cost" in:comments'`),
-   and compare by each issue's `Effort` field. Use only `Status: verified`
+   and compare by each issue's `Size` field. Use only `Status: verified`
    records as comparables; a paused or stopped one is a lower bound. Name
    the evidence or the assumption behind each estimate. Missing evidence
    lowers confidence.
@@ -441,7 +441,7 @@ its start date and Expected column. The report already includes prior sessions.
 
 - Status: verified | paused | stopped, <start date> to <end date>
 - Models: implement <model>; planning and review <model>
-- Issues: <each required ref with its Effort, or `unset`>
+- Issues: <each required ref with its Size, or `unset`>
 
 | Metric | Expected | Actual | Difference |
 | --- | --- | --- | --- |
