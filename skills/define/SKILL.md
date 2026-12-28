@@ -72,7 +72,7 @@ A parent issue's visible part has its own headings:
 3. **Sub-issues.** One line each, in reading order: the link, what it does in at most 15 words, and "done" or "blocked on …" where that applies.
 4. **Decisions needed**, as above.
 
-The sub-issue lines fall outside the 200-word budget. GitHub's native sub-issue links, in any repository, decide which issues belong to the parent. The Sub-issues list mirrors them and never adds or removes one. How to demonstrate each exit criterion, with its exact commands, goes under Detail. Findings with no issue of their own, the rules the work keeps, set-aside ideas and prior art go under Detail in its agent instructions. A parent needs no Scope or Accepted when, since its sub-issues carry the work.
+The sub-issue lines fall outside the 200-word budget. GitHub's native sub-issue links, in any repository, decide which issues belong to the parent. The Sub-issues list mirrors them and never adds or removes one. How to demonstrate each exit criterion, with its exact commands, goes under Detail. Evidence, the rules the work keeps, set-aside ideas and prior art go under Detail in its agent instructions. A finding that calls for work gets an issue of its own, as `/code` requires of a follow-up, not a line under Detail. A parent needs no Scope or Accepted when, since its sub-issues carry the work.
 
 Each exit criterion not yet shown to hold needs an open sub-issue that carries it. A parent is closed, not worked on, so a criterion no sub-issue carries is never picked up, and the parent can close with it unmet. Check this whenever you draft or edit a parent. Where a criterion has no carrier, say so with the draft and draft the sub-issue that would carry it.
 
@@ -194,7 +194,7 @@ A new issue gets an issue type, an effort unless it is a parent, the labels its 
    gh api --hostname "${repo%%/*}" "orgs/$owner/issue-fields" --jq '.[] | select(.name == "Effort") | {id, options: [.options[] | {name, description}]}'
    ```
 3. **Choose the labels** AGENTS.md calls for, such as those that keep a breaking, cross-repo or security change for a local plan. Use only labels the repository has, as `gh label list --repo "$repo" --limit 1000 --json name,description` lists them. Without `--limit`, it lists only the first 30. Never create one: if AGENTS.md names a label the repository lacks, say so with the draft. Where AGENTS.md calls for none, apply none.
-4. **Find the parent.** An issue that delivers part of an open parent's outcome is its sub-issue. Name the parent, and where the new line goes in its Sub-issues list. A follow-up to finished work has no parent; it names that work under Source.
+4. **Find the parent.** An issue that delivers part of an open parent's outcome is its sub-issue. Name the parent, and where the new line goes in its Sub-issues list. A follow-up to finished work has no parent unless it carries an open parent's exit criterion; it names that work under Source.
 5. **Find the blockers.** An issue is blocked by each open issue that must finish first, in any repository. It blocks each open issue that can't start until it finishes. These match Lands in under Scope and Ordering. A wait on something that isn't an issue, such as a release or a decision, is named in the issue and gets no link. Work that only touches the same files is a conflict file under Scope, not a blocker.
 6. **Judge its priority** against the board's other open work, using the README's ranking rule. Read the Todo column in board order:
 

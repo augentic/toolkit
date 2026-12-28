@@ -378,11 +378,14 @@ leaves for later: a decision the maintainer still has to make, a finding or
 proposed issue in a report, or an exit criterion of the parent Outcome that
 this issue was meant to help show. Items agreed for later PRs stay with this
 issue, under `Later PRs`. Name the open issue that carries each one. It must
-be an issue someone works on, never an Outcome or a closed issue, since
-nobody picks up a note left there: an Outcome is closed, not worked, and a
-comment on a closed issue is read only by chance. Where no issue carries a
-follow-up, draft one with `/define`, show it to the maintainer and file it
-only when they agree. The maintainer may drop a follow-up instead.
+be an issue someone works on that stays open when this work lands: never an
+Outcome, a closed issue or the issue this PR closes, since nobody picks up a
+note left there. An Outcome is closed, not worked, and a comment on a closed
+issue is read only by chance. An exit criterion of the parent needs an open
+sub-issue of that parent, since its delivery runs only its sub-issues. Where
+no issue carries a follow-up, draft one with `/define`, show it to the
+maintainer and file it when they agree, or record that they dropped it. A
+draft is not a carrier: until it is filed, it exists only in this report.
 
 End your report with this block, under this exact heading, so `/review` and
 `/merge` can find it from another thread:
@@ -402,15 +405,16 @@ End your report with this block, under this exact heading, so `/review` and
 - Checks: each command run on the tested tree, with its result
 - Accepted when: each item this PR owns, with its evidence
 - Later PRs: the items agreed for later PRs, or none
-- Follow-ups: each one with the open issue that carries it, its `/define`
-  draft awaiting the maintainer, or the maintainer's decision to drop it; or none
+- Follow-ups: each one with the open issue that carries it, or the
+  maintainer's decision to drop it; or none
 - Drift: incidental drift for the PR description, or none
 ```
 
 Status is **ready** only when the in-scope items pass, the full suite passed
-on the final tree, and each follow-up has a carrying issue, a draft awaiting
-the maintainer, or the maintainer's decision to drop it. It is **blocked**,
-with the reason and next action, for an in-scope failure, unmet in-scope item or missing submission prerequisite. When
+on the final tree, and each follow-up has a carrying issue or the
+maintainer's decision to drop it. It is **blocked**, with the reason and next
+action, for an in-scope failure, unmet in-scope item, missing submission
+prerequisite, or a follow-up whose draft still waits for the maintainer. When
 local success is not a submission prerequisite, report a confirmed unrelated
 failure as **also fails on base**, or an unavailable suite as **not run
 locally**, with the evidence or reason. Neither is a pass; CI must check the

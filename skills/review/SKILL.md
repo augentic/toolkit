@@ -149,7 +149,7 @@ change cold and can be wrong. Give each finding a verdict:
 | --- | --- |
 | must-fix, confirmed | Fix it with the smallest change inside the plan. If the fix would go beyond the plan, it is a decision. |
 | decision | Stop. Put it to the maintainer with your recommendation. Do not fix it. If their answer changes what a statement of the specification means, or an **Accepted when** item, update the issue with `/define` before you fix it, as `/code` does when a plan changes the issue. |
-| follow-up | List it, with a `/define` draft if it is worth an issue. Do not apply it. |
+| follow-up | List it and give it a carrying issue as `/code` step 6 does: an open issue, or a `/define` draft for the maintainer to file or drop. Do not apply it. |
 | rejected | List it with the evidence that contradicts it. |
 
 Before changing a test, a comment, docs or a module boundary, load that
@@ -191,9 +191,10 @@ each line. Copy `Fit:` unchanged. If there is a `Budget:`, preserve it and
 append this review to `Measured:` even if the tree did not change.
 `Tested tree` and `Checks` come from this step. Add to its
 `Drift:` line each reworded statement the previous handoff missed, and to
-its `Follow-ups:` line each follow-up this review lists, held to the same
-rule. The status is **ready** only when no decision is open, no must-fix is
-unresolved and the suite passed on the final tree. Where the repository
+its `Follow-ups:` line each follow-up this review or its simplify run lists,
+held to the same rule. The status is **ready** only when no decision is open,
+no must-fix is unresolved, each follow-up has a carrying issue or the
+maintainer's decision to drop it, and the suite passed on the final tree. Where the repository
 requires independent issue approval, it is ready only once `/code`'s
 approval check passes on the issue as it now reads, even if this review
 did not edit it. Otherwise it is **blocked**, with the reason. Leave the
