@@ -166,8 +166,8 @@ itself. Use the same scope, models, parallelism and checks as execution.
    by role and phase. Use comparable deliveries, measured suite and CI times
    and available usage records where possible. Find comparable deliveries in
    the `## Delivery cost` comments section 5 leaves on Outcomes
-   (`gh search issues --owner <owner> '"Delivery cost" in:comments'`), and
-   compare by each issue's `Effort` field. Use only `Status: verified`
+   (`gh search issues --owner <owner> --limit 1000 '"Delivery cost" in:comments'`),
+   and compare by each issue's `Effort` field. Use only `Status: verified`
    records as comparables; a paused or stopped one is a lower bound. Name
    the evidence or the assumption behind each estimate. Missing evidence
    lowers confidence.
