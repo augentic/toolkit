@@ -414,7 +414,10 @@ Status is **ready** only when the in-scope items pass, the full suite passed
 on the final tree, and each follow-up has a carrying issue or the
 maintainer's decision to drop it. It is **blocked**, with the reason and next
 action, for an in-scope failure, unmet in-scope item, missing submission
-prerequisite, or a follow-up whose draft still waits for the maintainer. When
+prerequisite, or a follow-up whose draft still waits for the maintainer.
+Under a `/deliver` mandate a waiting draft does not block: the worker sends
+it to the supervisor with its handoff, and the delivery holds it to this rule
+instead. When
 local success is not a submission prerequisite, report a confirmed unrelated
 failure as **also fails on base**, or an unavailable suite as **not run
 locally**, with the evidence or reason. Neither is a pass; CI must check the

@@ -314,8 +314,10 @@ end to end without stopping between phases:
 
 **Direct handoffs, no polling loop.** Every worker finishes by sending an
 explicit message to the supervisor naming `<owner/repo#number>`, `<step>`,
-`<status: ready | blocked | decision>`, the PR URL, `headRefOid`, and `Tested
-tree` hash. Include review rounds and measured usage for the worker and every
+`<status: ready | blocked | decision>`, the PR URL, `headRefOid`, `Tested
+tree` hash, and each follow-up with its carrying issue or its `/define` draft.
+Batch waiting drafts with the open questions for the maintainer to file or
+drop; a waiting draft holds no issue's PR. Include review rounds and measured usage for the worker and every
 helper, including `/simplify` helpers and the reviewer. Identify which agents
 each total includes. If coverage is incomplete or overlaps cannot be ruled
 out, mark the affected total `[unknown]` rather than reporting a partial sum.
@@ -426,6 +428,7 @@ the Outcome comment.
 | <criterion> | <repo#PR @ sha> | <command or check result, or [unknown]> |
 
 - Unstarted claims or open PRs: <none, or exact refs and state>
+- Work follow-ups: <each with its carrying issue or the maintainer's drop; status is verified only when no draft still waits>
 - Friction and follow-ups: <wall-clock time, maintainer interventions, and at most 3 concrete repo or skill fixes>
 ```
 

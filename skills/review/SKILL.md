@@ -193,8 +193,8 @@ append this review to `Measured:` even if the tree did not change.
 `Drift:` line each reworded statement the previous handoff missed, and to
 its `Follow-ups:` line each follow-up this review or its simplify run lists,
 held to the same rule. The status is **ready** only when no decision is open,
-no must-fix is unresolved, each follow-up has a carrying issue or the
-maintainer's decision to drop it, and the suite passed on the final tree. Where the repository
+no must-fix is unresolved, each follow-up is settled as `/code` step 6
+requires, and the suite passed on the final tree. Where the repository
 requires independent issue approval, it is ready only once `/code`'s
 approval check passes on the issue as it now reads, even if this review
 did not edit it. Otherwise it is **blocked**, with the reason. Leave the
