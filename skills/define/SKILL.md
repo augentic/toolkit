@@ -6,7 +6,7 @@ description: >-
   a review or plan changes it. Keep the problem, cause, fix, a feature's
   specification change and open decisions visible, with implementation
   details in a collapsed Agent instructions section.
-  File a new issue with its type, effort, labels, parent, board position and
+  File a new issue with its type, size, labels, parent, board position and
   blocking links.
 ---
 
@@ -163,7 +163,7 @@ A change across repos is one issue per repo, each linking the others. A downstre
 
 ## Type, labels, parent, board and blockers
 
-A new issue gets an issue type, an effort unless it is a parent, the labels its repository calls for, its parent where it has one, a place on its project board, and its blocking links. Work them out while drafting, and show them with the draft: the type, the effort, the labels, the parent, the board, the status, where it ranks and why, and what it waits for or blocks.
+A new issue gets an issue type, a size unless it is a parent, the labels its repository calls for, its parent where it has one, a place on its project board, and its blocking links. Work them out while drafting, and show them with the draft: the type, the size, the labels, the parent, the board, the status, where it ranks and why, and what it waits for or blocks.
 
 1. **Find the board.** Set `$owner` to the OWNER in `$repo`. Use the open organization project that links the target repository:
 
@@ -188,10 +188,10 @@ A new issue gets an issue type, an effort unless it is a parent, the labels its 
 
    A parent is usually an Outcome.
 
-   Choose the effort from the organization's `Effort` issue field, by its options' descriptions, and give one reason with the draft. A parent gets none, since its sub-issues carry the work. An `L` is a prompt to ask whether the issue should be split. Where the organization has no `Effort` field, say so and set none:
+   Choose the size from the organization's `Size` issue field, by its options' descriptions, and give one reason with the draft. A parent gets none, since its sub-issues carry the work. An `L` is a prompt to ask whether the issue should be split. Where the organization has no `Size` field, say so and set none:
 
    ```sh
-   gh api --hostname "${repo%%/*}" "orgs/$owner/issue-fields" --jq '.[] | select(.name == "Effort") | {id, options: [.options[] | {name, description}]}'
+   gh api --hostname "${repo%%/*}" "orgs/$owner/issue-fields" --jq '.[] | select(.name == "Size") | {id, options: [.options[] | {name, description}]}'
    ```
 3. **Choose the labels** AGENTS.md calls for, such as those that keep a breaking, cross-repo or security change for a local plan. Use only labels the repository has, as `gh label list --repo "$repo" --limit 1000 --json name,description` lists them. Without `--limit`, it lists only the first 30. Never create one: if AGENTS.md names a label the repository lacks, say so with the draft. Where AGENTS.md calls for none, apply none.
 4. **Find the parent.** An issue that delivers part of an open parent's outcome is its sub-issue. Name the parent, and where the new line goes in its Sub-issues list. A follow-up to finished work has no parent unless it carries an open parent's exit criterion; it names that work under Source.
@@ -276,14 +276,14 @@ A new issue gets an issue type, an effort unless it is a parent, the labels its 
 
    Then add the issue's line to the parent's Sub-issues list where the draft placed it. That one-line edit to the parent needs no comment and no cold-reader check.
 
-   Set the agreed effort, with `$effort_field` as the `Effort` field's `id` from step 2 and `$effort` as the option's name:
+   Set the agreed size, with `$size_field` as the `Size` field's `id` from step 2 and `$size` as the option's name:
 
    ```sh
-   printf '{"issue_field_values":[{"field_id":%s,"value":"%s"}]}' "$effort_field" "$effort" |
+   printf '{"issue_field_values":[{"field_id":%s,"value":"%s"}]}' "$size_field" "$size" |
      gh api --hostname "${repo%%/*}" -X POST "repos/${repo#*/}/issues/${url##*/}/issue-field-values" --input -
    ```
 
-   Read back the effort with `gh api --hostname "${repo%%/*}" "repos/${repo#*/}/issues/${url##*/}/issue-field-values"`, the type, labels and status with `gh issue view "$url" --json issueType,labels,projectItems`, and the links with the issue's `parent`, `blockedBy` and `blocking` fields in GraphQL. For a parent, also read its `subIssues` and check that its Sub-issues list names exactly those issues. Rerun the Todo query to confirm the position.
+   Read back the size with `gh api --hostname "${repo%%/*}" "repos/${repo#*/}/issues/${url##*/}/issue-field-values"`, the type, labels and status with `gh issue view "$url" --json issueType,labels,projectItems`, and the links with the issue's `parent`, `blockedBy` and `blocking` fields in GraphQL. For a parent, also read its `subIssues` and check that its Sub-issues list names exactly those issues. Rerun the Todo query to confirm the position.
 
 Post only when the maintainer asked you to file or update the issue, directly or through a skill such as `/code`. Otherwise show the draft and stop.
 
@@ -301,7 +301,7 @@ The draft passes when the summary matches what you meant and nothing left on the
 - An issue in the earlier shape, with a Summary heading and collapsed Implementation notes, is rewritten into this one whenever it is edited.
 - A parent in the earlier shape, with a Goal heading, is rewritten whenever it is edited: Goal becomes Outcome, and its finish line becomes Exit criteria. Where the body states no checkable finish line, draft the criteria and show them to the maintainer before posting. Check its Sub-issues list against its native sub-issues, and say where they differ rather than changing the links.
 - When a fact changed, say what changed and why in a comment of at most three sentences.
-- Leave the issue type, effort, labels, board status and position, and sub-issue links alone. If the edit changes what the issue waits for or blocks, say so and ask before changing its blocking links. If it changes how much work the issue is, propose the new effort with one reason. Once the maintainer agrees, set it and read it back with step 5's effort commands, using the issue's number in place of `${url##*/}`.
+- Leave the issue type, size, labels, board status and position, and sub-issue links alone. If the edit changes what the issue waits for or blocks, say so and ask before changing its blocking links. If it changes how much work the issue is, propose the new size with one reason. Once the maintainer agrees, set it and read it back with step 5's size commands, using the issue's number in place of `${url##*/}`.
 
 ## More
 
