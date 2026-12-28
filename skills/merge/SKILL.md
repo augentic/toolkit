@@ -29,10 +29,11 @@ override a rule, or merge it other than by the pinned auto-merge of
 For `/code` work, read the latest **Handoff to /merge** across the implementation
 thread (this thread or the Merge subthread's parent) and its Review subthreads.
 Ask if the block is missing; never reconstruct it. Without `/code`, report
-only checks this thread ran. If the handoff includes `Budget:`, start
-[measuring](../deliver/budget.md#measure-and-compare) now. Stop before
-committing or pushing for a failure caused by the change or within its
-approved scope, an unmet in-scope **Accepted when** item, or an unmet
+only checks this thread ran. With `Budget:`, start [measuring](https://raw.githubusercontent.com/augentic/toolkit/main/skills/deliver/budget.md#measure-and-compare)
+now. On resume, use the latest cumulative `Measured:` for this PR across
+the handoff and prior Merge reports, including subthreads, not their sum.
+Stop before committing or pushing for a failure caused by the change or
+within scope, an unmet in-scope **Accepted when** item or a missing
 submission prerequisite. Never narrow scope to bypass a blocker.
 If the handoff says **blocked**, inspect each reason. An unavailable local
 suite or an unrelated failure confirmed on the clean base is not by itself
@@ -308,15 +309,12 @@ summaries, flag its **PR Summary** setting instead of repeatedly removing them.
 
 ## Follow the PR to green
 
-Start one deadline at the verified handoff: **45 minutes, at most 3 repair
-pushes** by default. The maintainer can specify either limit. The initial
-submission does not count. Neither waiting, a new head, nor a fresh shell
-resets the budget. Bound waits and local checks by the remaining time; stop
-when the deadline expires. After the last allowed push, still verify its
-result within that deadline; stop if another push is needed.
-
-Record the deadline as a clock time at the handoff, with `<minutes>` as the
-agreed budget:
+At verified handoff allow **45 minutes, at most 3 repair pushes** unless
+the maintainer specifies other limits. The initial push doesn't count.
+The handoff's `Budget:` sets neither limit. Waiting, a new head or a fresh
+shell never resets them. Bound waits and local checks by the time left.
+Verify the last allowed push too. Stop at the deadline or if another push
+would exceed the limit. Record the deadline at handoff (`<minutes>` defaults to 45):
 
 ```sh
 printf 'Deadline: %s\n' "$(( $(date +%s) + <minutes> * 60 ))"
@@ -490,10 +488,10 @@ by that number, rather than estimating it.
 On every exit, use `git worktree remove "$candidate_dir"` only for worktrees
 this run created. Keep any with unpushed commits and give their paths.
 
-Finish with the PR URL, title, `head → base`, verified SHA, outcome (green,
-blocked, budget exhausted, or submit only), repair pushes used, and auto-merge: on,
-landed at once, failed with its error, or not turned on with the unmet condition.
+Report PR URL, title, `head → base`, verified SHA, outcome (green, blocked,
+budget exhausted or submit only), repair pushes used and auto-merge status
+(on, landed, error or unmet condition). Preserve the open PR's review state.
 Link failures and findings. Explain each open bot finding's verdict. List resolved threads,
-fixes, checks, pending work and next action. Preserve the open PR's review state.
-With `Budget:`, add this run to `Measured:` and report expected vs actual time
-and inference cost, differences and reasons in the thread only.
+fixes, checks, pending work and next action. With `Budget:`, report cumulative
+`Measured:` including this run in the thread only. Compare time and cost
+when green; otherwise label them **so far** without differences.

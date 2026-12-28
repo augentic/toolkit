@@ -26,8 +26,12 @@ An estimate is not permission to work or spend, or a spending limit.
 ## Measure and compare
 
 At the start and end of each run, note the time (`date +%s`) and available
-usage counters. Record elapsed time and counter differences by model, naming
-the agents covered. Include helpers, but never add their usage to a parent
+usage counters. Time any waits for people or external blockers inside a run.
+Report those waits separately and subtract only the time they held up the
+work, not time spent running checks or doing other work in parallel.
+
+Record elapsed time and counter differences by model, naming the agents
+covered. Include helpers, but never add their usage to a parent
 total that already includes them. On resuming, carry forward the previous
 measurements and add only new work.
 

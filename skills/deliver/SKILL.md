@@ -101,8 +101,8 @@ flowchart TD
 ## 1. Preflight
 
 Run [`scripts/preflight.sh`](scripts/preflight.sh) in both modes before
-claiming work or starting workers. For execution, note the start time and
-available usage counters so the final report excludes earlier thread activity.
+claiming work or starting workers. For execution, [start measuring](budget.md#measure-and-compare)
+now so the final report excludes earlier thread activity.
 For `--budget`, omit `--probe` to keep preflight read-only. Do not build,
 test, claim work, change GitHub, write session state or start any helper or
 worker.
@@ -403,6 +403,10 @@ End with one concise report. [Compare measured delivery totals](budget.md#measur
 with the original preview for this scope and model pair, if available.
 Include the supervisor and integrated reviewer. Each worker's usage already
 covers its `/code` → `/review` → `/merge` work: never add the PR report again.
+On resume, start with the prior `Delivery cost` comment's totals and add
+only this session's time, cost and review rounds. If paused or stopped,
+label Actual **so far** and put `—` in Difference in both the report and
+the Outcome comment.
 
 ```markdown
 ## Delivery report: <Outcome>
@@ -425,11 +429,9 @@ covers its `/code` → `/review` → `/merge` work: never add the PR report agai
 - Friction and follow-ups: <wall-clock time, maintainer interventions, and at most 3 concrete repo or skill fixes>
 ```
 
-Then record the cost on the Outcome for later budgets, whether the delivery
-was verified, paused or stopped, using the same figures as the report. If an
-earlier session of this delivery posted one, edit it instead: keep its start
-date and Expected column, and add this session's elapsed time, cost and review
-rounds to its Actual column, since each session measures only itself:
+Then record the same figures on the Outcome for later budgets, whatever
+the status. Update this delivery's existing comment if present, retaining
+its start date and Expected column. The report already includes prior sessions.
 
 ```markdown
 ## Delivery cost

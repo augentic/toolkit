@@ -267,7 +267,7 @@ issue is edited once and only after they agree:
 - **Budget.** Give expected elapsed time and inference cost for implementation
   and checks, simplification and independent review, then submission and CI.
   Show expected and conservative totals through a green PR, the assumed
-  models, confidence and main uncertainty. Use the [shared method](../deliver/budget.md)
+  models, confidence and main uncertainty. Use the [shared budget rules](https://raw.githubusercontent.com/augentic/toolkit/main/skills/deliver/budget.md)
   with the models and rates already known where possible. Missing prices
   don't hold up the plan. Keep the estimate in the thread, outside Fit and
   the issue, so it doesn't become part of the specification or PR.
@@ -280,8 +280,8 @@ drafts, and this implementation, not publication or landing.
 
 ## 4. Update the issue
 
-Start [measuring](../deliver/budget.md#measure-and-compare) on approval,
-before the first issue update or implementation step.
+Start measuring under the plan's budget rules on approval, before the
+first issue update or implementation step.
 
 On approval, post the agreed issue changes with `/define` before coding. A
 normal invocation includes this edit. Honour a narrower request such as

@@ -36,7 +36,7 @@ fix before a review.
 
 ## 1. Simplify
 
-If the handoff carries a budget, [measure this review](../deliver/budget.md#measure-and-compare)
+If the handoff carries a budget, [measure this review](https://raw.githubusercontent.com/augentic/toolkit/main/skills/deliver/budget.md#measure-and-compare)
 from here, including `/simplify`, its helpers, the reviewer and any fixes.
 
 Load the `simplify` skill and run it in **change** scope. Its rules hold
