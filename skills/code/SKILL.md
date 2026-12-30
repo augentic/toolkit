@@ -267,10 +267,11 @@ issue is edited once and only after they agree:
 - **Budget.** Give expected elapsed time and inference cost for implementation
   and checks, simplification and independent review, then submission and CI.
   Show expected and conservative totals through a green PR, the assumed
-  models, confidence and main uncertainty. Use the [shared budget rules](https://raw.githubusercontent.com/augentic/toolkit/main/skills/deliver/budget.md)
-  with the models and rates already known where possible. Missing prices
-  don't hold up the plan. Keep the estimate in the thread, outside Fit and
-  the issue, so it doesn't become part of the specification or PR.
+  models, confidence and main uncertainty. Use the [shared budget rules](https://raw.githubusercontent.com/augentic/toolkit/main/skills/deliver/budget.md),
+  which say where to find rates, with the models already agreed where
+  possible. A price that can't be found doesn't hold up the plan. Keep the
+  estimate in the thread, outside Fit and the issue, so it doesn't become
+  part of the specification or PR.
 
 End with the issue link, the `main` SHA reviewed, and a request to approve or
 revise the plan. An open dependency blocks the plan: say so instead of asking

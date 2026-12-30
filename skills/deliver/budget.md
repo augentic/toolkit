@@ -17,11 +17,13 @@ An estimate is not permission to work or spend, or a spending limit.
 - Estimate tokens by model and phase for all agents, including helpers.
   Multiply uncached input, separately priced cache reads and writes, and
   output by their rates in matching units. Count each token once.
-  Cite the provider's current or
-  maintainer-supplied rates, currency, units and date. Keep API-equivalent
-  cost separate from billed charges. If a model or rate is unknown, show
-  token estimates and mark affected costs, total cost and recommended
-  spend `[unknown]` rather than guessing.
+- Use rates the maintainer supplied. Otherwise read each model's current
+  rates from its provider's published price list; a remembered price is
+  not current. Cite the rates, currency, units, source and date. Keep
+  API-equivalent cost separate from billed charges. Only if no published
+  rate can be found for a model, show its token estimates and mark
+  affected costs, total cost and recommended spend `[unknown]` rather
+  than guessing.
 
 ## Measure and compare
 
