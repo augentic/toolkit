@@ -37,6 +37,17 @@ each finding.
 | ID | Rule or promise | Path and line | Problem and impact | Proposed change | Internal or public |
 | --- | --- | --- | --- | --- | --- |
 
+A change is public when it could break a caller this repository cannot
+see: the API of a published crate, or an interface the promises say
+others use, such as a wire format, a command line or the crate
+applications depend on. Otherwise it is internal, because the same change
+can update every caller. A `pub` item is not public on that account
+alone: the repository holds every caller of an unpublished crate that no
+promise offers to outside users, or of a crate a promise keeps them away
+from. A promise wins over the manifest, so a change to the crate
+applications depend on is public even when that crate is unpublished. The
+maintainer needs to know which changes can break someone they cannot fix.
+
 Flag breaking changes, affected callers and dependencies between fixes.
 Wait for the maintainer to choose what to apply. A change to a documented
 promise requires explicit agreement on the new promise (rules 1 and 2).

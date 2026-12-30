@@ -200,7 +200,10 @@ themselves when an agent writes, and `/code` tells the agent to load
 them. About once a month, ask for `/comments audit`, `/tests audit`,
 `/docs audit` or `/design audit`. Each reviews the whole repository,
 including unchanged files, and presents one proposal for approval before
-editing. Older wrappers may still suggest a pass, path or flag. The
+editing. To run several, finish each before starting the next, in this
+order: `/design audit`, `/tests audit`, `/comments audit`, then
+`/docs audit`. An earlier audit can remove or move what a later one
+reviews, so this way no audit judges code another is about to change. Older wrappers may still suggest a pass, path or flag. The
 runbook stops and explains the current command rather than widening the
 request.
 
