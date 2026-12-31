@@ -413,17 +413,18 @@ by that number, rather than estimating it.
    comment by a `User` author without it is a human's.
 
    Use the thread `id` from the snapshot with the [reply and resolve commands](https://raw.githubusercontent.com/augentic/toolkit/main/skills/merge/threads.md).
-   Post the reply unless a marked one is already there, and continue only if
-   it returns a comment URL.
+   Post the reply and continue only if it returns a comment URL. If a marked
+   reply is already there, don't reply again: go straight to the check below.
 
    Resolve only if Claude Approvals lets you. Read the `findings.resolution`
    lists for the thread's reviewer, such as `claude/code_review`, in the rules
    for its file in `.claude/approvals.yml` on the default branch. With none,
    resolve. If a list excludes PR authors (`"!pr/authors"`), says `nobody` or
    doesn't admit the account `gh` runs as, or Approvals reopened your resolve,
-   reply only. A fixed finding is then settled: a push that changes code
-   starts a new review, which drops findings that no longer hold. Don't post
-   `@claude review`. A disputed one is not settled. Report it as needing a
+   reply only. A finding fixed by a push made after its review is then settled:
+   that push starts a new review, which drops findings that no longer hold.
+   Don't post `@claude review`. Any other verdict, or a finding the review of
+   the current head keeps, is disputed and not settled. Report it as needing a
    human: a reviewer who isn't an author resolves it, or the maintainer posts
    `@claude review`. After resolving, confirm `isResolved` in the next snapshot.
 

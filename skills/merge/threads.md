@@ -8,8 +8,8 @@ the review-thread snapshot.
 ## Reply
 
 Set `$reply` to the reply, starting with the line `<!-- merge-skill-reply -->`.
-A pass prints the new comment's URL. Anything else means the reply wasn't
-posted: don't resolve the thread.
+A pass prints the new comment's URL. Anything else means this reply wasn't
+posted: don't resolve the thread on its account.
 
 ```sh
 gh api --hostname github.com graphql \
