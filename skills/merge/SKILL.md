@@ -375,6 +375,8 @@ by that number, rather than estimating it.
    candidate. For a bot finding, read the surrounding code, diff and replies;
    test its claim against the current head, even if the cited line has moved.
    Record why a finding is genuine, already fixed, a duplicate or not applicable.
+   A verdict that rests on an earlier maintainer decision quotes that instruction
+   and links where it was given; if you can't quote it, it is a human decision.
    Do not change code to satisfy a false positive. Surface human decisions,
    ambiguous findings, unrelated failures and infrastructure or permission
    blockers to the maintainer instead of guessing, retrying blindly or weakening CI.
@@ -410,27 +412,20 @@ by that number, rather than estimating it.
    carry the maintainer's login, so the marker is how you recognise them. A
    comment by a `User` author without it is a human's.
 
-   Using the thread `id` from the snapshot, post the reply first. Continue only
-   if it returns a comment URL:
+   Use the thread `id` from the snapshot with the [reply and resolve commands](https://raw.githubusercontent.com/augentic/toolkit/main/skills/merge/threads.md).
+   Post the reply unless a marked one is already there, and continue only if
+   it returns a comment URL.
 
-   ```sh
-   gh api --hostname github.com graphql \
-     -f thread="${thread_id:?}" -f body="${reply:?}" -f query='
-     mutation($thread: ID!, $body: String!) {
-       addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $thread, body: $body}) { comment { url } }
-     }' --jq '.data.addPullRequestReviewThreadReply.comment.url'
-   ```
-
-   Then resolve the thread, and confirm `isResolved` in the next snapshot.
-   If a marked reply is already there, skip straight to this step instead of
-   replying again:
-
-   ```sh
-   gh api --hostname github.com graphql -f thread="${thread_id:?}" -f query='
-     mutation($thread: ID!) {
-       resolveReviewThread(input: {threadId: $thread}) { thread { isResolved } }
-     }' --jq '.data.resolveReviewThread.thread.isResolved'
-   ```
+   Resolve only if Claude Approvals lets you. Read the `findings.resolution`
+   lists for the thread's reviewer, such as `claude/code_review`, in the rules
+   for its file in `.claude/approvals.yml` on the default branch. With none,
+   resolve. If a list excludes PR authors (`"!pr/authors"`), says `nobody` or
+   doesn't admit the account `gh` runs as, or Approvals reopened your resolve,
+   reply only. A fixed finding is then settled: a push that changes code
+   starts a new review, which drops findings that no longer hold. Don't post
+   `@claude review`. A disputed one is not settled. Report it as needing a
+   human: a reviewer who isn't an author resolves it, or the maintainer posts
+   `@claude review`. After resolving, confirm `isResolved` in the next snapshot.
 
    Leave a thread open while its finding is genuine but unfixed, ambiguous or
    waiting on a human decision, and whenever a human has commented in it.
@@ -462,9 +457,10 @@ by that number, rather than estimating it.
    Report **green** only after two complete snapshots at least a minute apart
    on the same verified head show every required check passed, no informational
    reviewer still pending, `mergeable` as `MERGEABLE`, and no open actionable
-   bot finding. Recheck the head after the final reads. This is a
-   point-in-time result, not human approval or a guarantee that another
-   comment won't arrive.
+   bot finding. An open finding you may not resolve, from a failed review that
+   still blocks approval, means the PR is blocked on human review, not green.
+   Recheck the head after the final reads. This is a point-in-time result,
+   not human approval or a guarantee that another comment won't arrive.
 
 6. **Turn on auto-merge once green** on `$candidate`, never at submission:
    a reviewer with no required check may still be reviewing. All must hold:
@@ -491,7 +487,8 @@ this run created. Keep any with unpushed commits and give their paths.
 Report PR URL, title, `head → base`, verified SHA, outcome (green, blocked,
 budget exhausted or submit only), repair pushes used and auto-merge status
 (on, landed, error or unmet condition). Preserve the open PR's review state.
-Link failures and findings. Explain each open bot finding's verdict. List resolved threads,
+Link failures and findings. Explain each open bot finding's verdict, and list
+each disputed one you may not resolve as needing a human. List resolved threads,
 fixes, checks, pending work and next action. With `Budget:`, report cumulative
 `Measured:` including this run in the thread only. Compare time and cost
 when green; otherwise label them **so far** without differences.
