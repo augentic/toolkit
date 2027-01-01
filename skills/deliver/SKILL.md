@@ -232,7 +232,7 @@ line, never bundled inside a paragraph**:
   — on its own separate line — grant `--admin` squash-merge override on named
   repositories where the maintainer's own `gh` login cannot self-approve.
 - **Live spend:** paid inference or external evaluation limits (`none` unless
-  granted).
+  granted). Include any permission for paid Claude re-reviews.
 
 Record one short private session file outside every checkout (for example
 `~/.agents/deliver/<owner>-<repo>-<number>.md`) holding only: the Outcome ref
@@ -258,9 +258,10 @@ serializing the whole implementation.
 
 Give each issue **one persistent isolated worker** on the implementation model
 in its own checkout of that repository. Pass both model choices and the
-session's granted mandate lines (plan approval
-within **Accepted when**, discussion-link policy, PR submission, and forbidden
-actions) in its prompt so `/code` and `/merge` do not pause to re-ask them.
+session's mandate lines (plan approval within **Accepted when**, discussion
+links, PR submission, **Live spend** and forbidden actions) in its prompt.
+Allocate shared spend limits across workers, not once per worker. Pass the
+worker's remaining allowance to `/merge`, including `none` by default.
 Never start a second worker for an issue that already has one; resume the same
 worker for follow-ups, conflict merges or repairs so changes never compete.
 
@@ -276,7 +277,11 @@ end to end without stopping between phases:
    (a worker may delete `target/` inside its own checkout). Never pass
    `CARGO_TARGET_DIR` or `--target-dir` a path outside the checkout, and never
    store evidence under `target/`.
-2. **`/code`.** Claim the issue, verify `main`, and trace the root cause
+2. **`/code`.** Before claiming a sub-issue, check its [issue approval](https://raw.githubusercontent.com/augentic/toolkit/main/skills/code/SKILL.md#issue-approval)
+   where required. Repeat the check just before implementation, after any
+   issue edits. Neither Outcome nor plan approval replaces either check.
+   If a check doesn't pass, stop and tell the supervisor why.
+   Claim the issue, verify `main`, and trace the root cause
    (`Fit`). Send the supervisor the findings, affected files, proposed issue
    changes and verification commands. The supervisor prepares the `/code`
    plan on the review model and returns it to the worker. The plan's budget
@@ -287,9 +292,9 @@ end to end without stopping between phases:
    before any edits. On disagreement, stop and send both positions to the
    supervisor as a `decision`. When **Plan approval** was granted and the
    fix stays within the checklist and settled decisions, record the plan,
-   implement and run the full local suite (`make ci`) immediately. Otherwise the
-   supervisor puts the plan to the maintainer as a `decision` and the worker
-   waits before editing the issue or writing code. Also stop and message
+   implement and run the full local suite (`make ci`). Otherwise the supervisor
+   puts the plan to the maintainer as a `decision` and the worker waits
+   before editing the issue or writing code. Also stop and message
    the supervisor when the work is already done, unproven, or
    hits a maintainer `decision` (changing behaviour, scope, public API, a
    documented promise, security, or an **Accepted when** item).

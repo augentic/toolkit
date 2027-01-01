@@ -167,7 +167,8 @@ implementation. Another person must apply the label after the last title
 or body edit. If you applied it yourself, you must be an active GitHub
 organisation administrator and explicitly confirm self-approval in the
 conversation for that issue as written. `/code` never applies the label
-in this mode.
+in this mode. The same checks apply to each `/deliver` sub-issue, even
+if you let workers approve their own plans.
 
 To claim an issue, `/code` assigns it to you and moves it to
 In progress on its board, leaving alone whichever you have already done. It
@@ -184,6 +185,13 @@ carries the label, if one is configured. `/merge` checks only that the
 label is present, not who applied it or whether the issue has changed
 since. GitHub then lands the change under the repository's own rules,
 with no override. Otherwise you merge the PR.
+
+When Claude Approvals prevents `/merge` from resolving a disputed Claude
+finding, `/merge` replies with evidence and lets any automatic review finish.
+It can [request one more Claude review per PR](merge/threads.md#one-claude-re-review)
+before asking a non-author to settle a persistent disagreement. This can
+incur a review charge. A `/deliver` worker needs explicit **Live spend**
+permission for that review. “Submit only” and “monitor only” never request it.
 
 Use `/simplify` to simplify the thread's own change before `/merge`. It
 edits straight away, since the result is read in the same diff. Name a
