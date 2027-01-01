@@ -148,7 +148,7 @@ change cold and can be wrong. Give each finding a verdict:
 | Finding | What happens to it |
 | --- | --- |
 | must-fix, confirmed | Fix it with the smallest change inside the plan. If the fix would go beyond the plan, it is a decision. |
-| decision | Stop. Put it to the maintainer with your recommendation. Do not fix it. If their answer changes what a statement of the specification means, or an **Accepted when** item, update the issue with `/define` before you fix it, as `/code` does when a plan changes the issue. |
+| decision | Do not fix it. Finish the other findings, then ask it under **Needs you** with your recommendation. If the maintainer's answer changes what a statement of the specification means, or an **Accepted when** item, update the issue with `/define` before you fix it, as `/code` does when a plan changes the issue. |
 | follow-up | List it and give it a carrying issue as `/code` step 6 does: an open issue, or a `/define` draft for the maintainer to file or drop. Do not apply it. |
 | rejected | List it with the evidence that contradicts it. |
 
@@ -161,7 +161,7 @@ If step 3 changed code, send the same reviewer the fix diff. Ask
 it to confirm that each must-fix is resolved and that the fix diff, and
 only the fix diff, adds no new must-fix. There are at most two review
 rounds. If must-fix findings remain after the second round, or you and the
-reviewer disagree, stop and report both positions to the maintainer. Do
+reviewer disagree, stop and give both positions under **Needs you**. Do
 not loop.
 
 ## 5. Verify and hand off
@@ -177,7 +177,6 @@ and record the tree hash the way `/code` does. Report:
 - Simplify: what it applied, in one line each, or none
 - Fixed: each must-fix by ID, and how
 - Rejected: each finding with its evidence, or none
-- Decisions: what waits for the maintainer, or none
 - Issue changes: each edit this review made to the issue, with the decision behind it, or none
 - Follow-ups: each one, with any `/define` draft, or none
 - Out of plan: diff lines no plan step or applied simplification explains, or none
@@ -199,3 +198,8 @@ requires independent issue approval, it is ready only once `/code`'s
 approval check passes on the issue as it now reads, even if this review
 did not edit it. Otherwise it is **blocked**, with the reason. Leave the
 change uncommitted.
+
+After the handoff, end with `## Needs you`, numbered: each decision, each
+disagreement from step 4 and each `/define` draft to file or drop, with
+your recommendation and one reason; or "Nothing". Ask nothing anywhere else
+in the response, and do not relay the reviewer's report in place of this one.

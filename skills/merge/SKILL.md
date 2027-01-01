@@ -375,11 +375,14 @@ by that number, rather than estimating it.
    candidate. For a bot finding, read the surrounding code, diff and replies;
    test its claim against the current head, even if the cited line has moved.
    Record why a finding is genuine, already fixed, a duplicate or not applicable.
-   A verdict that rests on an earlier maintainer decision quotes that instruction
-   and links where it was given; if you can't quote it, it is a human decision.
-   Do not change code to satisfy a false positive. Surface human decisions,
-   ambiguous findings, unrelated failures and infrastructure or permission
-   blockers to the maintainer instead of guessing, retrying blindly or weakening CI.
+   **Settle each finding yourself**: fix it or close it with evidence, without
+   asking leave for a repair this runbook allows. Fix a minor finding when the
+   fix is small and in scope. Rewording approved text without changing its
+   meaning is a fix. Cite a maintainer decision only if you can quote and link
+   it. Never change code for a false positive. Only a `decision` (a fix that
+   changes behaviour, scope, public API, a documented promise or an
+   **Accepted when** item) or an unrelated, infrastructure or permission
+   failure waits for the maintainer: never guess, retry blindly or weaken CI.
 
 3. **Repair in batches.** If monitoring only, report what needs fixing instead.
    Otherwise fix verified, in-scope causes together on the current PR tip.
@@ -390,8 +393,7 @@ by that number, rather than estimating it.
    batch: `$start` is the last verified PR head, `$candidate` its inspected
    descendant. If somebody else moved the head, stop and report it; do not
    overwrite their work. After a push, discard old check results and reread
-   reviews for the new head. Do not request re-reviews unless the maintainer
-   asked.
+   reviews for the new head. Do not request re-reviews unless asked.
 
    Repair a `CONFLICTING` PR by merging the freshly fetched base into the
    verified PR tip, never by rebasing the published branch:
@@ -424,18 +426,19 @@ by that number, rather than estimating it.
    reply only. A finding fixed by a push made after its review is then settled:
    that push starts a new review, which drops findings that no longer hold.
    Don't post `@claude review`. Any other verdict, or a finding the review of
-   the current head keeps, is disputed and not settled. Report it as needing a
-   human: a reviewer who isn't an author resolves it, or the maintainer posts
+   the current head keeps, is disputed and not settled. List it under **Needs
+   you**: a reviewer who isn't an author resolves it, or the maintainer posts
    `@claude review`. After resolving, confirm `isResolved` in the next snapshot.
 
-   Leave a thread open while its finding is genuine but unfixed, ambiguous or
-   waiting on a human decision, and whenever a human has commented in it.
-   Never resolve a human reviewer's thread. Review summaries and conversation
-   comments can't be resolved; give your verdict on their findings in the
-   final report instead of replying.
+   Leave a thread open while its finding is genuine but unfixed or waiting on
+   a `decision`, and whenever a human has commented in it. Never resolve a
+   human reviewer's thread. Review summaries and conversation comments can't
+   be resolved: give your verdict on their findings in the report, not a reply.
 
-5. **Wait for evidence, not approval.** While checks are pending, block on
-   them instead of rereading the feeds every minute:
+5. **Wait for evidence, not approval.** Before the deadline, don't end your
+   turn while a check or reviewer is pending or a finding is yours to settle,
+   even if a human approval or `decision` is outstanding. While checks are
+   pending, block on them instead of rereading the feeds every minute:
 
    ```sh
    gh pr checks "$number" --repo "$repo" --watch --interval 30
@@ -488,8 +491,10 @@ this run created. Keep any with unpushed commits and give their paths.
 Report PR URL, title, `head → base`, verified SHA, outcome (green, blocked,
 budget exhausted or submit only), repair pushes used and auto-merge status
 (on, landed, error or unmet condition). Preserve the open PR's review state.
-Link failures and findings. Explain each open bot finding's verdict, and list
-each disputed one you may not resolve as needing a human. List resolved threads,
-fixes, checks, pending work and next action. With `Budget:`, report cumulative
-`Measured:` including this run in the thread only. Compare time and cost
-when green; otherwise label them **so far** without differences.
+Link failures and findings. Explain each open bot finding's verdict. List
+resolved threads, fixes, checks and pending work. With `Budget:`, report
+cumulative `Measured:` including this run in the thread only. Compare time
+and cost when green; otherwise label them **so far** without differences.
+End with `## Needs you`, numbered: each `decision` with your recommendation
+and one reason, each disputed finding and each missing human approval with
+who can give it; or "Nothing". Ask nothing anywhere else in the report.

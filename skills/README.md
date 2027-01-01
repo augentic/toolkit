@@ -197,8 +197,8 @@ Use `/review` after `/code` and before `/merge`. It runs `/simplify` on
 the change, then has a reviewer on a different model from the one that
 wrote the code judge it against the issue, the approved plan and the
 repository's rules. It fixes confirmed must-fix findings within the plan,
-puts decisions to you, lists follow-ups, and ends with a fresh handoff for
-`/merge`. It commits nothing.
+lists follow-ups and writes a fresh handoff for `/merge`, then ends with
+anything it needs from you under **Needs you**. It commits nothing.
 
 The quality skills, `comments`, `tests`, `docs` and `design`, load by
 themselves when an agent writes, and `/code` tells the agent to load
