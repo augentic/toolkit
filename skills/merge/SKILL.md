@@ -375,13 +375,13 @@ by that number, rather than estimating it.
    candidate. For a bot finding, read the surrounding code, diff and replies;
    test its claim against the current head, even if the cited line has moved.
    Record why a finding is genuine, already fixed, a duplicate or not applicable.
-   **Settle each finding yourself**: fix it or close it with evidence, without
-   asking leave for a repair this runbook allows. Fix a minor finding when the
-   fix is small and in scope. Rewording approved text without changing its
-   meaning is a fix. Cite a maintainer decision only if you can quote and link
-   it. Never change code for a false positive. Only a `decision` (a fix that
-   changes behaviour, scope, public API, a documented promise or an
-   **Accepted when** item) or an unrelated, infrastructure or permission
+   **Settle each finding yourself**, without asking leave for a repair this
+   runbook allows: fix it (a minor one too, if small and in scope) or close a
+   false one with evidence. A reword of approved text that keeps its meaning is
+   a fix: quote it as agreed and as written as drift in the PR description. Cite
+   a maintainer decision only if you can quote and link it. Only a `decision` (a
+   fix that changes behaviour, scope, public API, a documented promise, security
+   or an **Accepted when** item) or an unrelated, infrastructure or permission
    failure waits for the maintainer: never guess, retry blindly or weaken CI.
 
 3. **Repair in batches.** If monitoring only, report what needs fixing instead.
@@ -436,9 +436,9 @@ by that number, rather than estimating it.
    be resolved: give your verdict on their findings in the report, not a reply.
 
 5. **Wait for evidence, not approval.** Before the deadline, don't end your
-   turn while a check or reviewer is pending or a finding is yours to settle,
-   even if a human approval or `decision` is outstanding. While checks are
-   pending, block on them instead of rereading the feeds every minute:
+   turn while a check or reviewer is pending or you may still settle a finding
+   within the push limit, even if a human approval or `decision` is open.
+   Block on pending checks instead of rereading the feeds every minute:
 
    ```sh
    gh pr checks "$number" --repo "$repo" --watch --interval 30
@@ -491,10 +491,10 @@ this run created. Keep any with unpushed commits and give their paths.
 Report PR URL, title, `head → base`, verified SHA, outcome (green, blocked,
 budget exhausted or submit only), repair pushes used and auto-merge status
 (on, landed, error or unmet condition). Preserve the open PR's review state.
-Link failures and findings. Explain each open bot finding's verdict. List
+Link failures and findings, explain each open bot finding's verdict, and list
 resolved threads, fixes, checks and pending work. With `Budget:`, report
-cumulative `Measured:` including this run in the thread only. Compare time
-and cost when green; otherwise label them **so far** without differences.
-End with `## Needs you`, numbered: each `decision` with your recommendation
-and one reason, each disputed finding and each missing human approval with
-who can give it; or "Nothing". Ask nothing anywhere else in the report.
+cumulative `Measured:` including this run in the thread only. Compare time and
+cost when green; otherwise label them **so far** without differences. Ask
+nothing until the last section, `## Needs you`: number each `decision` with
+your recommendation and reason, disputed finding, blocker, question and
+missing approval with who can give it, or write "Nothing".

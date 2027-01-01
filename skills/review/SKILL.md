@@ -148,7 +148,7 @@ change cold and can be wrong. Give each finding a verdict:
 | Finding | What happens to it |
 | --- | --- |
 | must-fix, confirmed | Fix it with the smallest change inside the plan. If the fix would go beyond the plan, it is a decision. |
-| decision | Do not fix it. Finish the other findings, then ask it under **Needs you** with your recommendation. If the maintainer's answer changes what a statement of the specification means, or an **Accepted when** item, update the issue with `/define` before you fix it, as `/code` does when a plan changes the issue. |
+| decision | Do not fix it. Finish the other findings, then ask it under **Needs you** with your recommendation. If the maintainer's answer changes what a statement of the specification means, or an **Accepted when** item, update the issue with `/define` before you fix it, as `/code` does when a plan changes the issue. Then have the same reviewer check that fix diff in one extra round, as step 4 does, and repeat step 5. |
 | follow-up | List it and give it a carrying issue as `/code` step 6 does: an open issue, or a `/define` draft for the maintainer to file or drop. Do not apply it. |
 | rejected | List it with the evidence that contradicts it. |
 
@@ -185,7 +185,7 @@ and record the tree hash the way `/code` does. Report:
 - Not reviewed: paths, features or targets not covered
 ```
 
-End with a `## Handoff to /merge` block, following `/code`'s rules for
+Follow it with a `## Handoff to /merge` block, following `/code`'s rules for
 each line. Copy `Fit:` unchanged. If there is a `Budget:`, preserve it and
 append this review to `Measured:` even if the tree did not change.
 `Tested tree` and `Checks` come from this step. Add to its
