@@ -190,7 +190,8 @@ When Claude Approvals prevents `/merge` from resolving a disputed Claude
 finding, `/merge` replies with evidence and lets any automatic review finish.
 It can [request one more Claude review per PR](merge/threads.md#one-claude-re-review)
 before asking a non-author to settle a persistent disagreement. This can
-incur a review charge. “Submit only” and “monitor only” never request it.
+incur a review charge. A `/deliver` worker needs explicit **Live spend**
+permission for that review. “Submit only” and “monitor only” never request it.
 
 Use `/simplify` to simplify the thread's own change before `/merge`. It
 edits straight away, since the result is read in the same diff. Name a

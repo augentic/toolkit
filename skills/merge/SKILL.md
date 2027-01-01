@@ -17,7 +17,7 @@ metadata:
 pushing its topic branch to the verified `origin`, and opening a PR for review
 on first submission. It also authorizes follow-up commits and pushes to that
 same PR for failing CI and verified automated review findings, replies and
-resolutions on bot threads, and one Claude re-review under step 4. Respect narrower
+resolutions on bot threads. Step 4 limits paid re-reviews. Respect narrower
 requests: “submit only” skips monitoring; for “monitor only”, identify and
 verify the existing PR, then go straight to the read-only snapshots below.
 Follow the repository's submission rules, including any requirement for
@@ -410,19 +410,19 @@ by that number, rather than estimating it.
    verified head: its fix is pushed and read back, or it is already fixed, a
    duplicate or not applicable. Start the reply with the line
    `<!-- merge-skill-reply -->`, then give the verdict and its evidence: the
-   fixing commit, or the code or check that contradicts the claim. Your replies
-   carry the maintainer's login, so the marker is how you recognise them. A
-   comment by a `User` author without it is a human's.
+   fixing commit, or the code or check that contradicts the claim. Treat `User`
+   comments as human except your `gh` login's marked inline replies and its
+   top-level `merge-skill-review` requests as defined in the thread instructions.
 
    Use the thread `id` from the snapshot with the [thread instructions](https://raw.githubusercontent.com/augentic/toolkit/main/skills/merge/threads.md).
    Post the reply and continue only if it returns a comment URL. If a marked
    reply is already there, don't reply again: go straight to the check below.
 
    Check the default branch's `.claude/approvals.yml` for `findings.resolution`
-   lists for the reviewer (e.g. `claude/code_review`) and file. If any excludes
-   PR authors (`"!pr/authors"`), says `nobody` or excludes the `gh` account,
-   or Approvals reopened your resolve, reply only. Otherwise (including no
-   list), resolve and confirm `isResolved` in the next snapshot.
+   lists for the reviewer (e.g. `claude/code_review`) and file. Reply only
+   unless every applicable list admits the `gh` login, including any author
+   restrictions. If Approvals reopened your resolution, also reply only.
+   Otherwise (even with no list), resolve and check `isResolved` again.
 
    Let Claude verify repair pushes first. For disputed Claude Code Review
    threads you may not resolve (already fixed, duplicate or not applicable),

@@ -232,7 +232,7 @@ line, never bundled inside a paragraph**:
   — on its own separate line — grant `--admin` squash-merge override on named
   repositories where the maintainer's own `gh` login cannot self-approve.
 - **Live spend:** paid inference or external evaluation limits (`none` unless
-  granted).
+  granted). Include any permission for paid Claude re-reviews.
 
 Record one short private session file outside every checkout (for example
 `~/.agents/deliver/<owner>-<repo>-<number>.md`) holding only: the Outcome ref
@@ -258,9 +258,10 @@ serializing the whole implementation.
 
 Give each issue **one persistent isolated worker** on the implementation model
 in its own checkout of that repository. Pass both model choices and the
-session's granted mandate lines (plan approval
-within **Accepted when**, discussion-link policy, PR submission, and forbidden
-actions) in its prompt so `/code` and `/merge` do not pause to re-ask them.
+session's mandate lines (plan approval within **Accepted when**, discussion
+links, PR submission, **Live spend** and forbidden actions) in its prompt.
+Allocate shared spend limits across workers, not once per worker. Pass the
+worker's remaining allowance to `/merge`, including `none` by default.
 Never start a second worker for an issue that already has one; resume the same
 worker for follow-ups, conflict merges or repairs so changes never compete.
 

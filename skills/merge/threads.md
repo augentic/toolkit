@@ -32,20 +32,29 @@ gh api --hostname github.com graphql -f thread="${thread_id:?}" -f query='
 
 ## One Claude re-review
 
-Use this only for disputed Claude Code Review threads under step 4. Never
+Use this only for disputed Claude Code Review threads under `SKILL.md` step 4. Never
 request a review in submit-only or monitor-only mode, for a human discussion,
 an outstanding decision, an unfixed issue or a missing approval.
 
 1. Batch the disputes. Confirm the marked evidence reply in each thread.
-   Finish any repairs and wait for any automatic review. Take a fresh step 1
-   snapshot. If the head moved, stop. If the disputes are settled, don't
-   request a review.
-2. Allow **one request per PR**, across pushes and resumed sessions. Look for
-   `<!-- merge-skill-review ` in the top-level comments and check prior reports.
-   If already requested, go to step 4 below instead of posting again. Never
-   repeat an uncertain write. Stop and report if the history is incomplete.
-3. Before requesting, record the latest Claude Code Review run on the verified
-   head. Use the same read to follow the request:
+   Finish repairs and wait for automatic review. Take a fresh snapshot
+   (`SKILL.md` step 1). Stop if the head moved or the disputes are settled.
+2. Allow **one request per PR**, across pushes and resumed sessions. Check
+   prior reports and top-level comments. Recognise your request only from
+   the authenticated `gh` login (`gh api user --jq .login`) with the exact
+   two-line body below: `@claude review` then the marker with a full commit
+   SHA and numeric run ID. Ignore quoted markers. If already requested, go
+   to step 4 below. If another login posted the same command and marker,
+   history is incomplete or a write is uncertain, report the blocker
+   rather than risk a second request.
+3. **Check spend before posting.** A direct maintainer invocation of `/merge`
+   allows one paid request unless restricted. A `/deliver` worker instead
+   needs a **Live spend** allowance explicitly covering this Claude review.
+   If absent, `none`, exhausted or uncertain, leave the evidence replies and
+   report the disputes under **Needs you** without posting.
+
+   Record the latest Claude Code Review run on the verified head. Use the
+   same read to follow the request:
 
    ```sh
    gh api --hostname github.com --paginate \
@@ -57,8 +66,8 @@ an outstanding decision, an unfixed issue or a missing approval.
    If a review is running, wait and repeat step 1 above. Otherwise set
    `$run_id` to the completed run's numeric ID. If you can't establish
    that baseline, report the blocker.
-   Recheck the open PR, head and comments immediately before posting this
-   **top-level** comment, not an inline reply:
+   Immediately before posting, recheck the PR is open on that head and
+   step 2 still permits this **top-level** comment, not an inline reply:
 
    ```sh
    gh pr comment "$number" --repo "$repo" --body "$(printf '@claude review\n<!-- merge-skill-review %s %s -->' "${candidate:?}" "${run_id:?}")"
@@ -66,12 +75,12 @@ an outstanding decision, an unfixed issue or a missing approval.
 
 4. Link the request in the report. The marker records the SHA and old run ID.
    Within the original deadline, wait for a **new** Claude run on that SHA,
-   then for its completion under step 5. The previous check can still show
+   then for its completion under `SKILL.md` step 5. The previous check can show
    as finished before the new one queues. A comment URL isn't a review.
    If a later push superseded the request, check the automatic review of the
    new head instead. Never reset the request limit.
 5. Read the threads, replies and checks again. A neutral check alone doesn't
    settle a dispute. Confirm `isResolved`, fix any verified in-scope issues
-   under step 3, and refer persistent disagreements to a non-author reviewer.
+   under `SKILL.md` step 3, and refer persistent disputes to a non-author.
    If no fresh review finishes, it fails or is skipped, report the blocker
    under **Needs you** rather than retrying or declaring the PR green.
