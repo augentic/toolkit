@@ -276,7 +276,11 @@ end to end without stopping between phases:
    (a worker may delete `target/` inside its own checkout). Never pass
    `CARGO_TARGET_DIR` or `--target-dir` a path outside the checkout, and never
    store evidence under `target/`.
-2. **`/code`.** Claim the issue, verify `main`, and trace the root cause
+2. **`/code`.** Before claiming a sub-issue, check its [issue approval](https://raw.githubusercontent.com/augentic/toolkit/main/skills/code/SKILL.md#issue-approval)
+   where required. Repeat the check just before implementation, after any
+   issue edits. Neither Outcome nor plan approval replaces either check.
+   If a check doesn't pass, stop and tell the supervisor why.
+   Claim the issue, verify `main`, and trace the root cause
    (`Fit`). Send the supervisor the findings, affected files, proposed issue
    changes and verification commands. The supervisor prepares the `/code`
    plan on the review model and returns it to the worker. The plan's budget
@@ -287,9 +291,9 @@ end to end without stopping between phases:
    before any edits. On disagreement, stop and send both positions to the
    supervisor as a `decision`. When **Plan approval** was granted and the
    fix stays within the checklist and settled decisions, record the plan,
-   implement and run the full local suite (`make ci`) immediately. Otherwise the
-   supervisor puts the plan to the maintainer as a `decision` and the worker
-   waits before editing the issue or writing code. Also stop and message
+   implement and run the full local suite (`make ci`). Otherwise the supervisor
+   puts the plan to the maintainer as a `decision` and the worker waits
+   before editing the issue or writing code. Also stop and message
    the supervisor when the work is already done, unproven, or
    hits a maintainer `decision` (changing behaviour, scope, public API, a
    documented promise, security, or an **Accepted when** item).

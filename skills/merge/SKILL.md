@@ -16,8 +16,8 @@ metadata:
 `/merge` submits this thread's pending work. It authorizes committing that work,
 pushing its topic branch to the verified `origin`, and opening a PR for review
 on first submission. It also authorizes follow-up commits and pushes to that
-same PR for failing CI and verified automated review findings, and replying to
-and resolving the automated review threads it settles. Respect narrower
+same PR for failing CI and verified automated review findings, replies and
+resolutions on bot threads, and one Claude re-review under step 4. Respect narrower
 requests: “submit only” skips monitoring; for “monitor only”, identify and
 verify the existing PR, then go straight to the read-only snapshots below.
 Follow the repository's submission rules, including any requirement for
@@ -393,7 +393,7 @@ by that number, rather than estimating it.
    batch: `$start` is the last verified PR head, `$candidate` its inspected
    descendant. If somebody else moved the head, stop and report it; do not
    overwrite their work. After a push, discard old check results and reread
-   reviews for the new head. Do not request re-reviews unless asked.
+   reviews for the new head. Request re-review only under step 4 or if asked.
 
    Repair a `CONFLICTING` PR by merging the freshly fetched base into the
    verified PR tip, never by rebasing the published branch:
@@ -414,21 +414,21 @@ by that number, rather than estimating it.
    carry the maintainer's login, so the marker is how you recognise them. A
    comment by a `User` author without it is a human's.
 
-   Use the thread `id` from the snapshot with the [reply and resolve commands](https://raw.githubusercontent.com/augentic/toolkit/main/skills/merge/threads.md).
+   Use the thread `id` from the snapshot with the [thread instructions](https://raw.githubusercontent.com/augentic/toolkit/main/skills/merge/threads.md).
    Post the reply and continue only if it returns a comment URL. If a marked
    reply is already there, don't reply again: go straight to the check below.
 
-   Resolve only if Claude Approvals lets you. Read the `findings.resolution`
-   lists for the thread's reviewer, such as `claude/code_review`, in the rules
-   for its file in `.claude/approvals.yml` on the default branch. With none,
-   resolve. If a list excludes PR authors (`"!pr/authors"`), says `nobody` or
-   doesn't admit the account `gh` runs as, or Approvals reopened your resolve,
-   reply only. A finding fixed by a push made after its review is then settled:
-   that push starts a new review, which drops findings that no longer hold.
-   Don't post `@claude review`. Any other verdict, or a finding the review of
-   the current head keeps, is disputed and not settled. List it under **Needs
-   you**: a reviewer who isn't an author resolves it, or the maintainer posts
-   `@claude review`. After resolving, confirm `isResolved` in the next snapshot.
+   Check the default branch's `.claude/approvals.yml` for `findings.resolution`
+   lists for the reviewer (e.g. `claude/code_review`) and file. If any excludes
+   PR authors (`"!pr/authors"`), says `nobody` or excludes the `gh` account,
+   or Approvals reopened your resolve, reply only. Otherwise (including no
+   list), resolve and confirm `isResolved` in the next snapshot.
+
+   Let Claude verify repair pushes first. For disputed Claude Code Review
+   threads you may not resolve (already fixed, duplicate or not applicable),
+   follow **One Claude re-review** in the thread instructions. Never report
+   green with a pending re-review or dispute. List remaining disputes under
+   **Needs you** with the evidence and who can resolve them.
 
    Leave a thread open while its finding is genuine but unfixed or waiting on
    a `decision`, and whenever a human has commented in it. Never resolve a

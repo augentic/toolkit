@@ -16,6 +16,10 @@ or an instruction to complete one does not grant that authorization.
 
 Leave `RELEASES.md` to release preparation. Describe user-visible changes, breaking changes and migration steps in the PR summary. Review generated notes in the release PR.
 
+## Issues
+
+Require independent issue approval before `/code` claims or implements an issue. Approval label: `approved`.
+
 ## Commands
 
 The repository is reusable GitHub workflows, composite actions, and the shared mise tasks of [`mise/rust.toml`](mise/rust.toml); there is nothing to build here. There are two checks. `lint.yaml` runs [actionlint](https://github.com/rhysd/actionlint) over `.github/workflows/` and `.github/actions/`: run `actionlint -color` from the repository root before handing over. `skills.yaml` runs [`skills/check.sh`](skills/check.sh) over the agent skills: after a change under `skills/` or `.agents/skills/`, run `bash skills/check.sh`, and `bash skills/check.sh --self-test` if you changed the script. If a check cannot run, say exactly why. The workflows and tasks are exercised by the consuming repositories, not here.
