@@ -4,6 +4,7 @@ Shared runbooks for working on Augentic's repositories.
 
 | Skill | What it does |
 |---|---|
+| `audit` | Reviews a whole repository's design, needless complexity, tests, comments and docs in one read-only pass, and drafts the work it finds as one Outcome with sub-issues. |
 | `comments` | Rules for Rust comments and rustdoc, and an audit that removes noise, corrects errors and fills gaps. |
 | `design` | Design rules, an audit across all crates in a repository, and a separate cross-repository design review. |
 | `docs` | Rules for developer documentation, and an audit of accuracy, coverage and organisation across all pages. |
@@ -24,9 +25,12 @@ wrapper reads its canonical
 runbook from toolkit's `main` at invocation time. No separate install is
 needed. `/deliver` is opt-in: a repository offers it when it checks in
 `.agents/skills/deliver/SKILL.md`, so look for that file rather than a
-list here. Repository-specific rules still live in each repository's `AGENTS.md`.
+list here. `/audit` is opt-in, as `/deliver` is: a repository offers it
+when it checks in `.agents/skills/audit/SKILL.md`.
+Repository-specific rules still live in each repository's `AGENTS.md`.
 
 To adopt these skills in another repository, copy toolkit's
+[audit](../.agents/skills/audit/SKILL.md),
 [define](../.agents/skills/define/SKILL.md),
 [deliver](../.agents/skills/deliver/SKILL.md),
 [code](../.agents/skills/code/SKILL.md),
@@ -40,7 +44,7 @@ To adopt these skills in another repository, copy toolkit's
 give the repository's `AGENTS.md` the rules below.
 Update procedures in the canonical runbooks under `skills/`, not the wrappers.
 
-The `/define`, `/deliver`, `/code`, `/simplify`, `/review` and `/merge` wrappers stop when they
+The `/audit`, `/define`, `/deliver`, `/code`, `/simplify`, `/review` and `/merge` wrappers stop when they
 cannot read their runbook. A quality wrapper loads in the middle of other work, so when it
 cannot read its runbook it says so and the agent follows the repository's own
 rules alone. An audit or design review stops.
@@ -60,6 +64,7 @@ most: without them every `/merge` stops to ask.
 | That `/merge` may turn on auto-merge once a PR is green, and the merge method to use | `/merge` | Never turns on auto-merge. |
 | The verification and landing rules in each participating repository | `/deliver` | Holds the affected step and continues independent work. |
 | The full local suite that verifies an implementation | `/code`, `/simplify`, `/review` | Says the suite did not run and which checks ran instead. |
+| The quality skill wrappers and `/simplify` the repository checks in | `/audit` | Skips each review whose skill is missing, and says so. |
 | Where to record a blocker when a decision must wait | `/code` | Records it in the thread. |
 | The glossary | `/define`, `/docs` | Explains each term where it uses it. |
 | The security policy | `/define` | Asks before filing a vulnerability. |
@@ -206,6 +211,16 @@ order: `/design audit`, `/tests audit`, `/comments audit`, then
 reviews, so this way no audit judges code another is about to change. Older wrappers may still suggest a pass, path or flag. The
 runbook stops and explains the current command rather than widening the
 request.
+
+Use `/audit` to review the whole repository across all five topics,
+design, needless complexity, tests, comments and docs, without changing
+it. It merges findings that share a cause, leaves out work an issue
+already tracks, and proposes one draft Outcome for you to rank. It files
+nothing: file the sub-issues you want with `/define`, and each is then
+planned and reviewed alone. The four topic audits remain for correcting
+one topic. `mise run audit` and `audit.yaml` are unrelated: they check
+dependencies for security advisories, and `audit.yaml` also for outdated
+versions.
 
 Use `/design review` separately, at most once a quarter. It produces a
 cross-repository review document, not code changes.
