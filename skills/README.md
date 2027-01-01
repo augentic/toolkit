@@ -219,7 +219,8 @@ already tracks, and proposes one draft Outcome for you to rank. It files
 nothing: file the sub-issues you want with `/define`, and each is then
 planned and reviewed alone. The four topic audits remain for correcting
 one topic. `mise run audit` and `audit.yaml` are unrelated: they check
-dependencies for security advisories.
+dependencies for security advisories, and `audit.yaml` also for outdated
+versions.
 
 Use `/design review` separately, at most once a quarter. It produces a
 cross-repository review document, not code changes.

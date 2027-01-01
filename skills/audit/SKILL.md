@@ -71,8 +71,8 @@ set -e
 branch=$(gh repo view --json defaultBranchRef --jq .defaultBranchRef.name)
 test -n "$branch"
 git fetch origin "$branch"
-status=$(git status --short)
-test -z "$status"
+changes=$(git status --short)
+test -z "$changes"
 head=$(git rev-parse HEAD)
 fetched=$(git rev-parse FETCH_HEAD)
 test "$head" = "$fetched"
@@ -107,20 +107,20 @@ rules it never took on.
 
 Record the Toolkit revision, and the rule set of each offered topic by
 the first 12 characters of its Git object hash: the topic's `rules.md`,
-or for `/simplify` its `SKILL.md`, which holds its rules. Set `paths` to
-those files for the offered topics only, and give a skipped topic's hash
-as `skipped`:
+or for `/simplify` its `SKILL.md`, which holds its rules. List those
+files in the `for` line for the offered topics only, and give a skipped
+topic's hash as `skipped`. The names in these blocks avoid variables zsh
+reserves, such as `status` and `path`, so they run in bash, zsh or sh:
 
 ```sh
 set -e
-paths="design/rules.md tests/rules.md comments/rules.md docs/rules.md simplify/SKILL.md"
 ref=$(gh api repos/augentic/toolkit/commits/main --jq .sha)
 test -n "$ref"
 echo "toolkit $ref"
-for path in $paths; do
-  hash=$(set -o pipefail; gh api "repos/augentic/toolkit/contents/skills/$path?ref=$ref" \
+for file in design/rules.md tests/rules.md comments/rules.md docs/rules.md simplify/SKILL.md; do
+  digest=$(set -o pipefail; gh api "repos/augentic/toolkit/contents/skills/$file?ref=$ref" \
     -H 'Accept: application/vnd.github.raw' | git hash-object --stdin)
-  printf '%s %.12s\n' "$path" "$hash"
+  printf '%s %.12s\n' "$file" "$digest"
 done
 ```
 
