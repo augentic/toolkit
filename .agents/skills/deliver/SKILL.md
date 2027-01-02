@@ -2,8 +2,8 @@
 name: deliver
 description: >-
   Estimate time and inference cost for one GitHub Outcome with --budget,
-  or coordinate delivery across repositories and verify its exit criteria.
-  Use only when the maintainer invokes /deliver.
+  or actively supervise delivery across repositories until its exit
+  criteria are verified. Use only when the maintainer invokes /deliver.
 disable-model-invocation: true
 ---
 
