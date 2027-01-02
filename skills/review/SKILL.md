@@ -320,8 +320,11 @@ once the completion conditions below hold. If the second round identifies
 unresolved must-fix findings and no extension applies, stop with the
 findings and a recommendation for the next action.
 
-A maintainer decision that authorizes a changed implementation also
-requires independent review of the resulting repair diff.
+Repairs after a maintainer decision or a defect found by the final suite
+still need independent review. Neither grants another round. If no round
+remains, request an explicit extension before repairing, alongside the
+decision when possible. Under `/deliver`, check the mandate first and
+route any outstanding request through the supervisor.
 
 ### Authorized review extensions
 

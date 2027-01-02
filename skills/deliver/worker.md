@@ -97,9 +97,9 @@ only for an agreed partial slice or unaccepted limitation.
 
 Follow `/merge`'s CI and automated review waits, repair deadlines, push
 limits and paid re-review rules. Pass the remaining **Live spend** allowance
-(`none` by default). Fix verified findings within scope. Only where
-authorized and permitted, allow one additional 45-minute repair window
-while making progress, at most 6 repair pushes in total per PR. Stop after
+(`none` by default). Fix verified findings within scope. When the autonomous
+**Execution** grant covers it, allow one additional 45-minute CI repair
+window while making progress, at most 6 repair pushes in total per PR. Stop after
 two consecutive attempts with the same failure. A resume, new head or
 fresh shell never resets limits. After a repair commit, rerun the full
 local suite and refresh `Tested tree` so it always covers the PR head.

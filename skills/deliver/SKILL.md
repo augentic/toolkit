@@ -191,7 +191,9 @@ before acting. Put each lasting or high-impact grant **on its own line**:
 - **Execution:** claim required sub-issues, update board status, update issue
   text under `/code` where a plan needs it, run parallel isolated workers
   through `/code`, `/review` and `/merge` (PR submission and CI repairs), and
-  comment the delivery report on the Outcome.
+  comment the delivery report on the Outcome. For autonomous execution,
+  include the [follow-on CI repair window](worker.md#merge) where permitted,
+  unless the maintainer sets narrower limits.
 - **Plan approval:** allow each worker to approve its own `/code` plan when the
   fix stays within the issue's **Accepted when** items and the session's
   settled decisions, stopping for any `decision` beyond them.
