@@ -2,8 +2,8 @@
 name: deliver
 description: >-
   Estimate time and inference cost for one GitHub Outcome with --budget,
-  or coordinate delivery across repositories and verify its exit criteria.
-  Use only when the maintainer invokes /deliver.
+  or actively supervise delivery across repositories until its exit
+  criteria are verified. Use only when the maintainer invokes /deliver.
 disable-model-invocation: true
 ---
 
@@ -14,12 +14,16 @@ over this runbook. When a repository's verification or landing rule is missing,
 hold only the affected step and continue independent work. Resolve relative
 links from this file's folder in the toolkit, not from a repository wrapper.
 
-This skill grants no authority. **This thread is the supervisor**: it runs
-preflight and plans the work. During execution it keeps one short session
-record, dispatches one isolated worker per issue, checks landing gates on
-GitHub, and verifies the Outcome's exit criteria. It never edits code,
-builds, runs tests, commits, pushes or opens a PR itself, because doing the
-work bloats supervisor context and removes the independent check before landing.
+This skill grants no authority. **This thread is the supervisor. Delegation
+transfers execution, never accountability.** Own progress from preflight
+until the Outcome is verified, explicitly paused or stopped. Plan the work,
+dispatch isolated workers, recover stalls, coordinate integration, check
+landing gates and verify exit criteria. The maintainer should never need
+to inspect workers, relay instructions or prompt a restart.
+
+Never edit code, build, run tests, commit, push or open a PR yourself.
+Workers do that work to preserve supervisor context and an independent
+check before landing. Before yielding, [account for unfinished work](#before-yielding-control).
 
 ## Forbidden actions
 
@@ -78,34 +82,14 @@ review model. If not, stop before claiming work and tell the maintainer what
 to select or enable. If the pair or scope changes, flag the earlier estimate
 as no longer comparable.
 
-## Flow
-
-```mermaid
-flowchart TD
-    A["/deliver Outcome"] --> B["Resolve models, run preflight and inspect scope"]
-    B --> C{"--budget?"}
-    C -- yes --> P["Report plan, gaps, time and cost, then stop"]
-    C -- no --> D["Confirm mandate and upfront decisions once"]
-    D --> E["Start one isolated worker per unblocked sub-issue in parallel"]
-    E --> R["Worker sends findings; supervisor returns the issue plan"]
-    R --> F["Worker: implement -> /review -> /merge in its own checkout"]
-    F --> G{"Worker handoff message"}
-    G -- "decision or blocked" --> H["Hold only that issue; batch questions when nothing else can advance"]
-    G -- "ready (PR green)" --> I["Supervisor checks tree, checks, threads and landing mode"]
-    I --> J["Land guarded by head SHA, or send merge order to maintainer"]
-    J --> K["Unblock dependent sub-issues; merge main into overlapping peers"]
-    K --> E
-    K --> L["Verify Outcome exit criteria and integrated diff; report"]
-```
-
 ## 1. Preflight
 
 Run [`scripts/preflight.sh`](scripts/preflight.sh) in both modes before
 claiming work or starting workers. For execution, [start measuring](budget.md#measure-and-compare)
 now so the final report excludes earlier thread activity.
 For `--budget`, omit `--probe` to keep preflight read-only. Do not build,
-test, claim work, change GitHub, write session state or start any helper or
-worker.
+test, claim work, change GitHub, write session state, schedule monitors,
+subscribe to events or start helpers or workers.
 
 From a repository wrapper without a local toolkit checkout, stream the
 script from the matching toolkit revision:
@@ -119,18 +103,13 @@ script=$(gh api 'repos/augentic/toolkit/contents/skills/deliver/scripts/prefligh
 ```
 
 Pass every participating checkout as `--checkout <path>` and set `--min-free-gb`
-to the maintainer's free-space floor (`10` GiB by default). During execution,
-when a repository's tests start an OS sandbox, run a separate per-checkout
-probe in its worker environment (`--checkout "$checkout_path" --min-free-gb
-"$min_gb" --probe "$sandbox_probe"`, with one fast runtime test); omit
-`--probe` when no probe is needed, as it applies to a single checkout and
-is skipped if build-dir or disk checks fail. Require exit `0` and the
-`preflight ok` line — a pass
-prints the Outcome's sub-issues, each repository's `landing` mode
-(`agent-merge` or `approval-required`), each checkout's free GiB, and
-`preflight ok`.
+to the maintainer's free-space floor (`10` GiB by default). Leave runtime
+probes to the [worker in its own environment](worker.md#resources).
+Require exit `0` and `preflight ok`. A pass prints the Outcome's sub-issues,
+each repository's `landing` mode (`agent-merge` or `approval-required`)
+and each checkout's free GiB.
 
-Stop and report if preflight exits non-zero:
+On failure, stop and report the affected work. Never proceed on unverified scope:
 
 - `[outcome]` or `[gh]`: the issue is not an open `Outcome`, or GitHub returned
   incomplete data. Scope comes solely from native GitHub sub-issue links; board
@@ -148,13 +127,28 @@ Stop and report if preflight exits non-zero:
 ### Scope for both modes
 
 Read the invocation and earlier messages in the thread; never ask again for a
-grant or decision already given. Inspect the Outcome's `## Exit criteria` (a
+grant or decision that still applies. Inspect the Outcome's `## Exit criteria` (a
 count of closed sub-issues is not an exit criterion) and each open sub-issue's
 body, blockers and `Decisions needed`. Classify each open sub-issue as
 **required** for an exit criterion or **optional** (listed as skipped unless
 requested). Track any open `blockedBy` issue outside the Outcome as an external
 blocker — never claim or implement it unless the maintainer links it into the
-Outcome.
+Outcome and authorizes it.
+
+### Whole-delivery readiness
+
+Map each exit criterion to its verification command or evidence. Compare
+it with the issues' **Accepted when** items to find gaps. Check for dependency
+cycles, shared files, contracts and lockfiles. Plan integration before dispatch.
+
+Check prerequisites through final verification, not just for the first
+workers: access, checkouts, tools, disk, issue approvals, reviewers,
+landing policies, sandbox and runtime needs, external services, credentials
+required, paid evaluations, re-reviews and where to retain evidence.
+Check host support for worker messages, events and scheduled wake-ups.
+Distinguish verified facts from assumptions. Flag predictable blockers
+and later permissions in the preview or startup message. Do not access
+credentials, run paid probes or widen permissions just to check readiness.
 
 ### Budget only
 
@@ -165,7 +159,7 @@ parallelism and checks as execution.
    affected code, tests and repository rules. Estimate active time and tokens
    by role and phase. Use comparable deliveries, measured suite and CI times
    and available usage records where possible. Find comparable deliveries in
-   the `## Delivery report` comments section 5 leaves on Outcomes
+   the `## Delivery report` comments on Outcomes
    (`gh search issues --owner <owner> --limit 1000 '"Delivery report" in:comments'`),
    and compare issues of the same `Size` by their rows in each report's
    issue table. Use only `Status: verified` reports as comparables; a
@@ -177,7 +171,7 @@ parallelism and checks as execution.
    final verification (including integrated review for multiple landed PRs).
    Schedule each issue when its own blockers clear, not when a whole wave ends.
    State which waits you excluded and what must happen for the schedule to hold.
-3. **Price all agents**, including parallel helpers, supervision and
+3. **Price all agents**, including parallel helpers, supervision, recovery and
    integrated review.
 4. **Vary the assumptions.** Give optimistic, expected and conservative
    scenarios, naming what changes (for example review rounds, CI repairs or
@@ -185,160 +179,167 @@ parallelism and checks as execution.
    Round to the precision the evidence supports. Check that expected costs
    by role and by schedule each sum to the same total before rounding.
 
-Report and **stop before the mandate**:
-
-```markdown
-## Delivery budget: <Outcome>
-
-- Expected: <elapsed> elapsed, <agent effort>, <inference cost>; recommended budget: <amount>
-- Models: implement <model>; planning and review <model>
-- Scope: <required count, peak workers, exit criteria covered, optional issues skipped>
-- Confidence: <level and reason>; evidence, assumptions and exclusions: <sources, unverified checks and waits>
-- Gaps: <external blockers, decisions, landing modes and risks>
-- Pricing: <basis, dated rates and sources>
-
-| Scenario | Elapsed | Inference cost | Review rounds and other assumptions |
-| --- | --- | --- | --- |
-| <optimistic / expected / conservative> | <duration> | <amount> | <assumptions> |
-
-| Expected schedule | Issues and dependencies | Start → finish | Cost |
-| --- | --- | --- | --- |
-| <planning, each issue, verification> | <refs and work> | <offsets> | <amount> |
-
-| Role and phase | Model | Active time | Input / cache / output tokens | Cost |
-| --- | --- | --- | --- | --- |
-| <phase> | <model> | <duration> | <counts> | <amount> |
-
-This preview claimed no work, started no workers and authorized no spend.
-```
+Give the [budget preview](reports.md#budget-preview) in the thread and
+**stop before the mandate**.
 
 ## 2. Mandate and upfront decisions
 
-If any grant, preflight blocker or upfront design question is open, send **one**
-startup message and wait. Ask lasting or high-impact grants **each on its own
-line, never bundled inside a paragraph**:
+If grants, preflight blockers or upfront decisions are open, send **one
+startup message** asking only for unresolved items. Wait for authorization
+before acting. Put each lasting or high-impact grant **on its own line**:
 
 - **Execution:** claim required sub-issues, update board status, update issue
   text under `/code` where a plan needs it, run parallel isolated workers
   through `/code`, `/review` and `/merge` (PR submission and CI repairs), and
-  comment the delivery report on the Outcome.
+  comment the delivery report on the Outcome. For autonomous execution,
+  include the [follow-on CI repair window](worker.md#merge) where permitted,
+  unless the maintainer sets narrower limits.
 - **Plan approval:** allow each worker to approve its own `/code` plan when the
   fix stays within the issue's **Accepted when** items and the session's
   settled decisions, stopping for any `decision` beyond them.
 - **Discussion links:** share the top-level thread on issue-backed PRs, or omit
   discussion links for nested worker threads.
-- **Landing:** leave green PRs for the maintainer to merge
-  (`approval-required`), squash-merge when rulesets allow (`agent-merge`), or
-  — on its own separate line — grant `--admin` squash-merge override on named
-  repositories where the maintainer's own `gh` login cannot self-approve.
+- **Landing:** leave green PRs for the maintainer (`approval-required`) or
+  explicitly authorize squash-merging named changes where repository rules
+  allow (`agent-merge`).
+- **Administrative override:** separately authorize `--admin` squash-merge
+  on named repositories where permitted. Never infer this grant.
+- **Review extensions:** authorize additional independent repair and review
+  rounds while findings converge, only where applicable rules permit.
 - **Live spend:** paid inference or external evaluation limits (`none` unless
   granted). Include any permission for paid Claude re-reviews.
 
-Record one short private session file outside every checkout (for example
-`~/.agents/deliver/<owner>-<repo>-<number>.md`) holding only: the Outcome ref
-and exit criteria, the model pair, the granted mandate lines, the free-disk
-floor, and settled maintainer decisions. GitHub holds issue, PR and check
-state — do not mirror it into plan files or per-step state files.
+List anticipated platform prompts separately: conversation approval
+cannot satisfy a security prompt requiring a person.
 
-**Never ask whether to continue once authorized.** Routine engineering choices,
-test repairs, conflict merges and scheduling belong to the supervisor and
-workers. If the host pauses background wake-ups until the maintainer sends a
-message, report plainly that supervision paused on a platform limit and what
-resumes it, and state that no permission is needed. A new request outside the
-Outcome is a **side request**: give it its own worker and authorization outside
-this delivery.
+Keep one short private session record outside every checkout where permitted
+(e.g. `~/.agents/deliver/<owner>-<repo>-<number>.md`), otherwise in this
+thread. Record the Outcome, exit criteria, models, disk floor, mandate,
+decisions, approvals, worker and operation references, outstanding dependencies,
+measurement baselines, consumed allowances and report reference. GitHub is
+authoritative for issues, PRs and checks. Do not build a second tracker.
 
-## 3. Run one worker per issue, in parallel
+Never ask whether to continue once authorized. Keep **side requests**
+outside this Outcome's scope, workers, authority and spending.
 
-Start every required open sub-issue whose GitHub `blockedBy` links are all
-closed, **in parallel** — including issues that share files or `Cargo.lock`.
-Each worker builds in its own isolated checkout, and whichever lands second
-merges `main` and re-tests before landing, which costs one re-run instead of
-serializing the whole implementation.
+## 3. Active supervision
 
-Give each issue **one persistent isolated worker** on the implementation model
-in its own checkout of that repository. Pass both model choices and the
-session's mandate lines (plan approval within **Accepted when**, discussion
-links, PR submission, **Live spend** and forbidden actions) in its prompt.
-Allocate shared spend limits across workers, not once per worker. Pass the
-worker's remaining allowance to `/merge`, including `none` by default.
-Never start a second worker for an issue that already has one; resume the same
-worker for follow-ups, conflict merges or repairs so changes never compete.
+Own the next action for every required unfinished issue. In supervisor
+context keep its owner, worker, phase, last evidence and time, next action,
+checkpoint and exactly one state:
 
-**One continuous pass per worker.** Each worker reads the repository's
-`AGENTS.md` and local skill wrappers and runs `/code` → `/review` → `/merge`
-end to end without stopping between phases:
+| State | Required evidence |
+| --- | --- |
+| Pending | Named dependency or dispatch constraint and what releases it. |
+| Dispatched | Instructions delivered; execution not yet confirmed. |
+| Running | Recent evidence of execution and a next checkpoint. |
+| Waiting | Known operation, wake-up mechanism and check deadline. |
+| Blocked | Specific impediment, owner and recovery action. |
+| Ready | Concrete handoff awaiting verification or integration. |
+| Awaiting maintainer | A human-only action explicitly requested. |
 
-1. **Resources.** Run `preflight.sh --checkout . --min-free-gb <floor>` before
-   each build or test suite. Free space above the floor is the **only**
-   resource gate: never invent processor-load, memory, process-count or
-   volume-stability checks. If free space drops to or below the floor during a
-   build, stop the build and wait without deleting files outside this checkout
-   (a worker may delete `target/` inside its own checkout). Never pass
-   `CARGO_TARGET_DIR` or `--target-dir` a path outside the checkout, and never
-   store evidence under `target/`.
-2. **`/code`.** Before claiming a sub-issue, check its [issue approval](https://raw.githubusercontent.com/augentic/toolkit/main/skills/code/SKILL.md#issue-approval)
-   where required. Repeat the check just before implementation, after any
-   issue edits. Neither Outcome nor plan approval replaces either check.
-   If a check doesn't pass, stop and tell the supervisor why.
-   Claim the issue, verify `main`, and trace the root cause
-   (`Fit`). Send the supervisor the findings, affected files, proposed issue
-   changes and verification commands. The supervisor prepares the `/code`
-   plan on the review model and returns it to the worker. The plan's budget
-   covers work from approval to a green PR. It neither replaces the Outcome
-   preview nor adds to its total. Because the reviewer uses the planner's
-   model, the worker independently checks the
-   plan against the code, **Accepted when** and `/review`'s **Fit** standard
-   before any edits. On disagreement, stop and send both positions to the
-   supervisor as a `decision`. When **Plan approval** was granted and the
-   fix stays within the checklist and settled decisions, record the plan,
-   implement and run the full local suite (`make ci`). Otherwise the supervisor
-   puts the plan to the maintainer as a `decision` and the worker waits
-   before editing the issue or writing code. Also stop and message
-   the supervisor when the work is already done, unproven, or
-   hits a maintainer `decision` (changing behaviour, scope, public API, a
-   documented promise, security, or an **Accepted when** item).
-3. **`/review`.** Run `/simplify` on the implementation model, including
-   any lens helpers. Then start one fresh, read-only
-   **reviewer** helper agent in its own checkout copy on the selected review
-   model (never substitute the author's model). Fix confirmed
-   must-fix findings within scope, confirm the fix diff once with the same
-   reviewer (at most two rounds), rerun the full local suite on the final tree
-   if code changed, and refresh `## Handoff to /merge`. If must-fix findings
-   remain after round two, author and reviewer disagree, or a finding is a
-   `decision`, stop and message both positions to the supervisor.
-4. **`/merge`.** Immediately commit (signed and signed off), push the topic
-   branch, open the PR (`Closes #<n>`, or `Part of #<n>` only when an agreed
-   partial slice or unaccepted limitation leaves items open), and wait on CI
-   and automated reviews with `gh pr checks --watch` in the worker's terminal.
-   Under an autonomous mandate, a worker may take at most one follow-on
-   45-minute repair window (at most 6 repair pushes in all on the PR) while
-   repairs make progress; after any repair commit, rerun the repository's full
-   local suite (`make ci`) and refresh `Tested tree` so the PR head tree is
-   always locally verified, stopping on 2 consecutive attempts with the same
-   failure. Never merge the PR until the supervisor clears the exact head SHA.
+Report only what the evidence proves. A command result, diff, live process,
+CI run, review finding or substantive update can show progress. Sending or
+accepting instructions or promising work cannot. Worker completion does
+not establish issue completion.
 
-**Direct handoffs, no polling loop.** Every worker finishes by sending an
-explicit message to the supervisor naming `<owner/repo#number>`, `<step>`,
-`<status: ready | blocked | decision>`, the PR URL, `headRefOid`, `Tested
-tree` hash, and each follow-up with its carrying issue or its `/define` draft.
-Batch waiting drafts with the open questions for the maintainer to file or
-drop; a waiting draft holds no issue's PR. Include review rounds and measured usage for the worker and every
-helper, including `/simplify` helpers and the reviewer. Identify which agents
-each total includes. If coverage is incomplete or overlaps cannot be ruled
-out, mark the affected total `[unknown]` rather than reporting a partial sum.
+### Wake-ups and recovery
 
-Do not run a 5-minute polling timer in the supervisor: worker completion
-wakes and direct messages drive progress without re-reading supervisor
-context on idle waits. An empty worker completion is not a handoff —
-read that worker's thread and GitHub PR before acting. If a coarse backstop
-timer is used and wakes late, read every active worker's latest message and
-open PR state first before acting.
+Use direct messages, worker and terminal completion and repository events
+as primary wake-ups. Subscribe to relevant events where supported. Use
+subscriptions rather than polling where required. A wake-up grants no authority.
 
-## 4. Guarded landing and integration
+While autonomous work remains, including integration and final verification,
+maintain **one supervisor-owned watchdog** using the host scheduler:
 
-When a worker reports `ready`, re-read live Git and GitHub state before
-clearing any merge (never rely on the worker's summary alone):
+- Set a checkpoint for each active operation **at most 15 minutes** away.
+  Check a new or resumed worker **within 5 minutes** of dispatch unless
+  execution is confirmed sooner. Schedule the earliest deadline, including
+  landing checks and maintainer updates.
+- Name the affected work and recovery action. Confirm scheduling succeeded.
+  After every wake-up, retain or re-arm the earliest deadline before yielding.
+  Replace obsolete timers; never push a deadline back because another
+  worker sent a message. Never use overlapping timers, shell sleeps or busy loops.
+
+A checkpoint is a deadline to inspect progress, not finish the work.
+On every wake-up handle the triggering event and all due checkpoints.
+If late, reconcile **all** active workers and open PRs first.
+For each due checkpoint, missing handoff or unexpected worker completion:
+
+1. Inspect the worker's latest recorded activity, outstanding tools, run
+   references and live GitHub state. Don't send liveness polls.
+2. Distinguish progressing, waiting, blocked, complete, idle and unconfirmed
+   work. Recover a missed handoff from evidence; preserve uncertainty if
+   execution cannot be established. Never restart a live command, duplicate
+   work, repeat a paid operation or reset an allowance to recover a notification.
+3. Take the next authorized action immediately. Resume the same worker if
+   idle and needed. Escalate only what requires new authority. For work
+   still running or waiting, retain its run reference and set the next
+   checkpoint before yielding.
+
+Cancel the watchdog when finished or only human action remains. Retain
+authorized subscriptions for events that can unblock delivery. If reliable
+wake-ups are unavailable or scheduling fails, explicitly report the gap,
+affected work and what resumes it. Pause unattended work rather than imply
+continuous supervision or ask for fresh permission.
+
+### Maintainer communication
+
+Report material progress, decisions and blockers proactively. During
+autonomous work give a concise update **at least every 30 minutes** where
+the host permits: what completed, what's running or waiting, what's blocked
+and who owns recovery, what's next and whether the maintainer needs to act.
+Raise a genuine human blocker promptly rather than waiting for the update.
+Track missed handoffs, stalls, interventions and lost time for the report.
+
+## 4. Run one worker per issue, in parallel
+
+Start each required open issue as soon as its GitHub `blockedBy` links are
+closed and prerequisites satisfied, subject to host limits. Parallelize
+even issues sharing files or `Cargo.lock`; coordinate landing instead.
+
+Give each issue **one persistent isolated worker** on the implementation
+model in its own checkout. Pass the [worker instructions](worker.md),
+including direct messages and final handoff, both models, issue reference,
+applicable mandate lines, settled decisions, dependencies, verification,
+disk floor and forbidden actions. Allocate shared spend across workers,
+not once per worker. Pass remaining allowances through to `/merge`.
+
+Resume the same worker for follow-ups, integration and repairs. Never
+start competing workers. Before replacing an irrecoverable worker,
+reconstruct what it left behind and rule out duplicate execution.
+
+On receiving findings, prepare and return the `/code` plan on the review
+model. Its budget covers plan approval through a green PR, neither replacing
+nor adding to the preview. Obtain a maintainer decision before edits when
+plan approval isn't delegated. Batch `/define` drafts for filing or explicit
+rejection; a waiting draft doesn't hold an otherwise ready PR.
+
+## 5. Decisions and recovery
+
+Own routine engineering choices, test repairs, in-scope findings, scheduling,
+conflicts, re-testing and stale reports. Hold only the affected path.
+Escalate changes to scope, agreed behaviour, public API, documented promises
+or acceptance criteria, unresolved disagreements, security choices, conflicting
+rules, missing approvals, exhausted limits and other blockers requiring human
+authority. Give evidence, recommendation, alternatives and cost of delay.
+Batch related questions without delaying independent work.
+
+Check grants first: changes to issue text, scope, approval events, policy
+or environment may invalidate them. Inspect a blocked worker's effective
+permissions and outstanding request. Request only the narrow access needed
+by that worker at that phase. Link directly to the worker and explain what
+the person must confirm separately from existing grants. Never approve a
+human prompt or evade a denial. Restore temporary permissions after use.
+
+## 6. Guarded landing and integration
+
+Anticipate overlapping PRs and set their merge order before either lands.
+If a different PR lands first, withdraw stale recommendations, reconcile
+the actual default branch and coordinate integration immediately.
+
+When a worker reports `ready`, verify `origin` and re-read live Git and
+GitHub state before clearing any merge. Never rely on its summary alone:
 
 ```sh
 set -e
@@ -350,104 +351,121 @@ test "$(git -C "$checkout" rev-parse FETCH_HEAD)" = "$head"
 git -C "$checkout" rev-parse "$head^{tree}"
 ```
 
-Here `$head` is `headRefOid` from `gh pr view`. Also query `reviewThreads` (as
-in `/merge`) to confirm no inline thread with an actionable finding or human
-comment remains unresolved.
+Here `$head` is `headRefOid` from `gh pr view`. Query all `reviewThreads`
+as `/merge` does. Check required approvals and automated reviews.
 
-- **Conflicts and shared-file merges.** If `mergeable` is `CONFLICTING`, or if
-  `origin/$base` (or an upstream repository tracked via a bare Git URL) moved
-  in files, crates or lockfiles this PR touches or depends on since the
-  worker's tested base: resume the same worker to merge `origin/$base` into its
-  PR branch (re-locking any bare-URL Git dependency forward, never backwards),
-  rerun the full local suite (`make ci`), record the new tested tree, push once
-  without force-pushing, and wait for green checks again. Skip local re-runs
-  when `origin/$base` moved only in unrelated files and `mergeable` is
-  `MERGEABLE`.
-- **Clear and land.** Clear `headRefOid` only when the PR is open and non-draft
-  against the intended base, its issue link matches the submission kind
-  (`closingIssuesReferences` names the issue and no unintended issue for a
-  completing `Closes #<n>` PR, or closes nothing while `body` carries `Part of
-  #<n>` for an agreed partial PR), `$head^{tree}` matches the worker's `Tested
-  tree`, all required checks passed across two reads at least a minute apart,
-  and no actionable review finding remains open:
-  - **`agent-merge` (or granted `--admin`):** merge guarded by the exact commit
-    (`gh pr merge "$pr" --repo "$repo" --squash --match-head-commit "$head"`,
-    adding `--admin` only on repositories named in the separate override grant,
-    never over a failing or pending required check or open review finding).
-    Fetch `origin/$base` and confirm the landed tree; for a completing PR,
-    confirm issue closure and dispatch any sub-issues whose `blockedBy` links
-    are now all closed; for a partial PR, confirm the issue stays open and keep
-    its dependants waiting.
-  - **`approval-required` without override:** leave the PR open. Once no other
-    independent work can advance, send the maintainer one concise merge request
-    naming each green PR, the **exact merge order**, and which overlapping PR
-    must merge `main` and re-test after the first lands. Run that re-test
-    before asking for the second merge.
-- **Exceptions and clean stops.** Hold only the issue affected by a `decision`,
-  security question, conflicting repository rule, or reached retry cap; keep
-  independent issues moving and batch open questions once nothing else can
-  advance. If the session stops or pauses before completion, release claims on
-  any sub-issues where no code or PR exists (unassign and return board status
-  to Todo, within granted authority) or name them explicitly in the report so
-  no unstarted work is left **In progress**.
+### Integration
 
-## 5. Verify the Outcome and report
+If `mergeable` is `CONFLICTING`, or the base or an upstream dependency
+moved in files, crates, contracts or lockfiles this PR touches or depends
+on since its tested base, resume the same worker. Have it merge the freshly
+fetched base into its branch, re-lock bare Git dependencies forward where
+necessary, rerun the full suite (`make ci`), record the tested tree, push
+without force and wait for green checks again. Skip local re-runs for
+unrelated base changes only when the PR is `MERGEABLE`.
+
+### Clear and land
+
+Clear only an exact head SHA after confirming:
+
+- The PR is open, non-draft, `MERGEABLE` and against the intended base.
+- `closingIssuesReferences` names only the intended issue for `Closes #<n>`,
+  or is empty while `body` carries `Part of #<n>` for an agreed partial PR.
+- `$head^{tree}` matches the worker's `Tested tree`. No relevant base or
+  dependency change invalidated verification.
+- All required checks pass across two reads at least one minute apart on
+  the same head. Schedule the second read or use applicable events.
+  A changed head invalidates clearance.
+- Required approvals are present, automated reviews have finished and
+  no actionable finding or unresolved human objection remains.
+
+**Agent landing.** Only with explicit authorization for this specific
+change and where repository rules permit:
+
+```sh
+gh pr merge "$pr" --repo "$repo" --squash --match-head-commit "$head"
+```
+
+Add `--admin` only under a separate grant on a named repository, never
+over a failed or pending required check, unresolved finding or mandatory rule.
+
+**Maintainer landing.** Otherwise leave the PR open. Give one concise
+request naming green PRs, exact merge order and any overlapping PR that
+must incorporate the new base and re-test. Don't request the second merge
+until that verification passes.
+
+### After either landing
+
+Confirm the merge on GitHub, fetch the default branch and verify the
+landed change against the tested work. Confirm issue closure for a
+completing PR. For a partial PR confirm the issue remains open and keep
+dependants waiting. Immediately dispatch newly unblocked issues and
+integrate overlapping peers without waiting for a whole wave to finish.
+
+## 7. Pause, resume and stop
+
+Pause only the affected path while independent work can advance. If delivery
+pauses or stops, release claims where no code or PR exists (unassign and
+return board status to Todo within granted authority) or name them in the
+report. Preserve unmerged work, evidence and outstanding decisions.
+Cancel obsolete monitors and subscriptions.
+
+On resume recover the mandate, decisions, workers, measurements and limits.
+Re-run preflight, reconcile live GitHub state and inspect existing workers
+and operations before sending instructions. Check merges, approvals, policy
+changes and stale evidence. Investigate unknown execution before retrying;
+never repeat completed or paid work because context was lost. Take the next
+authorized action without asking again and restore supervision before yielding.
+
+## 8. Verify the Outcome and report
 
 Closed sub-issues do not prove the Outcome; its **Exit criteria** do. Once all
 required sub-issues have landed:
 
-1. Fetch `origin/main` in every participating repository and verify each exit
-   criterion with its concrete command or evidence. Write `[unknown]` for human
-   or metered evidence not yet supplied; never fabricate or estimate it.
+1. Fetch each participating repository's default branch. Verify every exit
+   criterion against the integrated result, using existing workers to run
+   required commands. Never infer a pass from individual PR tests. Record
+   `[unknown]` for missing human or metered evidence; never estimate it.
 2. When more than one PR landed code, start one fresh, read-only **reviewer**
    helper agent on the selected review model to judge the
    combined diff across the landed range against the Outcome's exit criteria
    and `/review`'s **Fit** standard, checking that parallel changes did not
-   duplicate logic or leave temporary scaffolding behind.
-3. Remove `target/` inside disposable worker checkouts this session created,
-   leaving checkouts that hold unmerged work untouched.
+   duplicate logic, break contracts or leave temporary scaffolding behind.
+3. Resolve in-scope integration findings through the responsible workers
+   within applicable authority and reverify affected criteria.
+4. Have workers remove disposable `target/` directories created by this
+   session where permitted. Leave checkouts with unmerged work intact.
 
-End with one concise report. [Compare measured delivery totals](budget.md#measure-and-compare)
+Report **verified** only when every criterion has passing evidence, required
+reviews are complete and no follow-up draft awaits disposition.
+
+[Compare measured delivery totals](budget.md#measure-and-compare)
 with the original preview for this scope and model pair, if available.
-Include the supervisor and integrated reviewer. Each worker's usage already
+Include supervision, recovery and integrated review. Each worker's usage already
 covers its `/code` → `/review` → `/merge` work: never add the PR report again.
 Take each issue's actuals from its worker's handoff, and its expected
 figures from the preview's schedule, or `[unknown]` without one.
-On resume, start with the prior report comment's totals and add only this
-session's time, cost and review rounds. If paused or stopped, label Actual
-**so far** and put `—` in Difference.
+On resume, carry forward prior measurements from the session and report,
+adding only new work. Separate human and external waits from autonomous
+time. If paused or stopped, label Actual **so far** and put `—` in Difference.
 
-```markdown
-## Delivery report: <Outcome>
+For every status use the [delivery report](reports.md#delivery-report).
+Keep **Supervision and friction** in the thread only. End with a concise
+summary of results, evidence, decisions and any action genuinely required.
 
-- Status: verified | paused | stopped, <start date> to <end date>
-- Models: implement <model>; planning and review <model>
-- Outcome checks: <integrated reviewer model, or single-PR check; what was not checked and why>
+## Before yielding control
 
-| Metric | Expected | Actual | Difference |
-| --- | --- | --- | --- |
-| Elapsed time | <duration> | <duration> | <delta> |
-| Inference cost (<basis>) | <amount> | <amount> | <delta> |
-| Issue review rounds | <count> | <count> | <delta> |
+Apply at every execution handoff, wake-up and pause:
 
-| Issue | Size | PR @ merge SHA | Elapsed (expected / actual) | Cost (expected / actual) | Review rounds |
-| --- | --- | --- | --- | --- | --- |
-| <repo#issue> | <Size or `unset`> | <repo#PR @ sha, or open PR state> | <duration / duration> | <amount / amount> | <count> |
+- [ ] Every required unfinished issue has a known state and owner.
+- [ ] Evidence supports all reported execution.
+- [ ] No completed handoff awaits a supervisor response.
+- [ ] No newly unblocked issue is waiting unnecessarily.
+- [ ] Outstanding permission requests and decisions are accounted for.
+- [ ] Existing grants, spending limits and repair allowances are respected.
+- [ ] The next authorized action has been taken.
+- [ ] A wake-up and recovery deadline exist for remaining autonomous work.
+- [ ] Any required maintainer update has been sent.
 
-| Exit criterion | Landed PRs | Evidence |
-| --- | --- | --- |
-| <criterion> | <repo#PR> | <command or check result, or [unknown]> |
-
-- Unstarted claims or open PRs: <none, or exact refs and state>
-- Work follow-ups: <each with its carrying issue or the maintainer's drop; status is verified only when no draft still waits>
-- Friction and follow-ups: <wall-clock time, maintainer interventions, and at most 3 concrete repo or skill fixes>
-```
-
-Then post the same report on the Outcome as one comment, whatever the
-status, without the **Friction and follow-ups** line: it is about the
-skill and the session, not the Outcome. The comment is where a reader of
-the Outcome finds what was delivered and how it was verified, and where
-later budgets find comparables. Update this delivery's existing comment
-if present, retaining its start date and Expected figures. Comment
-nowhere else: each issue's closing PR already records its own work.
+Resolve any gap before yielding or explicitly report what prevents it.
 

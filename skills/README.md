@@ -9,10 +9,10 @@ Shared runbooks for working on Augentic's repositories.
 | `design` | Design rules, an audit across all crates in a repository, and a separate cross-repository design review. |
 | `docs` | Rules for developer documentation, and an audit of accuracy, coverage and organisation across all pages. |
 | `define` | Drafts or revises a GitHub issue. |
-| [deliver](deliver/SKILL.md) | Estimates time and inference cost for one GitHub Outcome, or coordinates delivery across repositories and verifies its exit criteria. |
+| [deliver](deliver/SKILL.md) | Estimates time and inference cost for one GitHub Outcome, or supervises delivery across repositories and verifies its exit criteria. |
 | `code` | Claims an issue, reviews it, agrees a plan with the maintainer, then codes and verifies the change. |
 | `simplify` | Removes duplication, needless abstraction, dead code and wasted work from the current change, a crate or the whole repository, and proves behaviour is unchanged. |
-| `review` | Simplifies the change `/code` made, has a fresh reviewer judge it against its issue, plan and the repository's rules, fixes only what must be fixed, and refreshes the handoff for `/merge`. |
+| [review](review/SKILL.md) | Simplifies the change, has an independent reviewer check it against the issue, plan and repository rules, repairs confirmed findings in scope and refreshes the handoff for `/merge`. |
 | `merge` | Opens or updates the thread's pull request and follows its checks. Where the repository allows, turns on auto-merge once the PR is green; otherwise a maintainer merges it. |
 | `tests` | Rules for writing and naming tests, and a whole-suite audit that replaces unit tests with integration coverage and consolidates overlapping integration tests. |
 
@@ -156,10 +156,20 @@ repository's `AGENTS.md` defaults. It asks for any missing choices.
 To deliver, run `/deliver owner/repo#123` on the planning and review model
 and include the [session mandate](deliver/SKILL.md#2-mandate-and-upfront-decisions).
 The same model options apply. If a selected model cannot run, delivery
-stops rather than substituting another. The final report compares measured
-time, cost and review rounds with the estimate where available.
-The Outcome defines scope. A board can help prioritize its issues but
-cannot add work to the delivery.
+stops rather than substituting another. The Outcome defines scope. A board
+can help prioritize its issues but cannot add work to the delivery.
+
+The [supervisor](deliver/SKILL.md#3-active-supervision) checks for evidence
+that workers start or resume within 5 minutes. It sets checkpoints at most
+15 minutes apart to catch missed handoffs and coordinates overlapping PRs.
+Where the host allows, expect an update at least every 30 minutes during
+autonomous work and a prompt when only you can unblock it. If background
+supervision is unavailable, the supervisor tells you what it cannot monitor
+and how to resume. `--budget` schedules no monitoring.
+
+The [final report](deliver/reports.md#delivery-report) compares measured
+time, cost and review rounds with the estimate where available. Supervision
+delays and interventions appear in the thread, not in the report on GitHub.
 
 If your repository requires [independent issue approval](code/SKILL.md#issue-approval),
 `/code` checks the individual issue before claiming it and again before
@@ -201,12 +211,22 @@ checkout and present one proposal for approval before editing. Every
 scope runs the full local suite before and after. None changes
 behaviour, or public API without approval.
 
-Use `/review` after `/code` and before `/merge`. It runs `/simplify` on
-the change, then has a reviewer on a different model from the one that
-wrote the code judge it against the issue, the approved plan and the
-repository's rules. It fixes confirmed must-fix findings within the plan,
-lists follow-ups and writes a fresh handoff for `/merge`, then ends with
-anything it needs from you under **Needs you**. It commits nothing.
+Use `/review` after `/code` and before `/merge`, or authorize it as part
+of `/deliver`. After `/simplify`, a read-only reviewer on a different
+model checks an isolated copy of the change against the issue, approved
+plan and repository rules. The implementation agent checks each finding
+against the evidence and fixes only confirmed defects in scope.
+
+By default, the reviewer gets one round for the change and one to check
+repairs. You can [authorize additional rounds](review/SKILL.md#authorized-review-extensions)
+directly or in the delivery mandate while repairs make progress. This
+doesn't increase spending or `/merge` limits. Unresolved must-fix findings
+block the handoff even when the review runs out of rounds.
+
+The [review report](review/report.md) identifies the reviewed and tested
+trees, records findings and follow-ups, and refreshes the handoff for
+`/merge`. It ends with **Needs you**. Under `/deliver` the worker takes
+blockers to the supervisor first. `/review` commits nothing.
 
 The quality skills, `comments`, `tests`, `docs` and `design`, load by
 themselves when an agent writes, and `/code` tells the agent to load
